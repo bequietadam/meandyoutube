@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
-import SyncedPlayer from "../SyncedPlayer.jsx";
-import { parseVideoId } from "../youtube.js";
+import SyncedPlayer from "../components/SyncedPlayer.jsx";
+import { parseVideoId } from "../lib/youtube.js";
 
 // Same-origin by default. Set NEXT_PUBLIC_SOCKET_URL to use a different server.
 const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || undefined;
@@ -182,7 +182,7 @@ export default function Page() {
     return (
       <main className="shell">
         <section className="lobby card">
-          <h1>Watch Together</h1>
+          <h1><b>me&you</b>tube</h1>
           <p className="lede">Paste a YouTube link, share the room code, and watch in sync. No accounts. Rooms disappear when everyone leaves.</p>
 
           <label className="field">

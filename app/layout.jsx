@@ -1,8 +1,8 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "Watch Together",
-  description: "Watch YouTube videos in sync with friends.",
+  title: "me&youtube",
+  description: "Watch YouTube videos in sync anonymously",
 };
 
 export default function RootLayout({ children }) {
