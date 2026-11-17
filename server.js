@@ -6,12 +6,12 @@ import { Server } from "socket.io";
 import { attachChat } from "./lib/chat.js";
 
 const dev = process.env.NODE_ENV !== "production";
-const hostname = process.env.HOSTNAME || "0.0.0.0";
+const listenHost = "0.0.0.0";
 const port = Number(process.env.PORT) || 3001;
 
 let handle;
 const httpServer = createServer((req, res) => handle(req, res));
-const app = next({ dev, hostname, port, httpServer });
+const app = next({ dev, hostname: "localhost", port, httpServer });
 handle = app.getRequestHandler();
 
 const io = new Server(httpServer, {
@@ -25,6 +25,6 @@ const io = new Server(httpServer, {
 attachChat(io);
 
 await app.prepare();
-httpServer.listen(port, hostname, () => {
+httpServer.listen(port, listenHost, () => {
   console.log(`Ready on http://localhost:${port} (Socket.IO at /socket.io)`);
 });
