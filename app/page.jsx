@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import SyncedPlayer from "../components/SyncedPlayer.jsx";
 import { parseVideoId } from "../lib/youtube.js";
+import { loadOrCreateIdentity } from "../lib/identity.js";
 
 // Same-origin by default. Set NEXT_PUBLIC_SOCKET_URL to use a different server.
 const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || undefined;
@@ -38,12 +39,12 @@ export default function Page() {
   const readyRef = useRef(null);            // resolves once connected and the clock is measured
   const clockRef = useRef({ offset: 0 });   // serverTime ≈ Date.now() + offset
   const playerApiRef = useRef(null);        // set by <SyncedPlayer>
-  const sessionRef = useRef(null);          // { code, name, userId }, used to rejoin after a reconnect
+  const sessionRef = useRef(null);          // { code, name, userId, color }, used to rejoin after a reconnect
   const endRef = useRef(null);
 
   const [busy, setBusy] = useState(false);
   const [connected, setConnected] = useState(false);
-  const [name, setName] = useState("");
+  const [me, setMe] = useState(null);       // auto-generated identity { id, name, color }
   const [video, setVideo] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
@@ -55,6 +56,8 @@ export default function Page() {
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [items]);
   useEffect(() => () => socketRef.current?.disconnect(), []);
+  // Client-only: load or create the persistent anonymous identity after mount.
+  useEffect(() => { setMe(loadOrCreateIdentity()); }, []);
   useEffect(() => {
     // Invite links look like /?room=amber-fox-42
     const r = new URLSearchParams(window.location.search).get("room");
@@ -66,8 +69,8 @@ export default function Page() {
     setRoom(null); setUsers([]); setItems([]); setBusy(false);
   };
 
-  const applyJoined = (res, displayName) => {
-    sessionRef.current = { code: res.room, name: displayName, userId: res.you.id };
+  const applyJoined = (res, displayName, color) => {
+    sessionRef.current = { code: res.room, name: displayName, userId: res.you.id, color };
     setRoom({ code: res.room, you: res.you, videoId: res.video.id, initial: res.video });
     setUsers(res.users);
     setItems(res.history);
@@ -89,9 +92,9 @@ export default function Page() {
         // After a dropped connection Socket.IO reconnects by itself; put us back in our room.
         const sess = sessionRef.current;
         if (!sess) return;
-        s.emit("room:join", { room: sess.code, name: sess.name, userId: sess.userId }, (res) => {
+        s.emit("room:join", { room: sess.code, name: sess.name, color: sess.color, userId: sess.userId }, (res) => {
           if (res?.ok) {
-            applyJoined(res, sess.name);
+            applyJoined(res, sess.name, sess.color);
             playerApiRef.current?.applyState(res.video); // catch up with whatever the room did meanwhile
           } else {
             reset();
@@ -128,18 +131,18 @@ export default function Page() {
     s.timeout(8000).emit(event, payload, (err, res) => {
       if (err) { setBusy(false); return setError("The server didn’t respond. Try again."); }
       if (!res.ok) { setBusy(false); return setError(res.error); }
-      applyJoined(res, payload.name);
+      applyJoined(res, payload.name, payload.color);
     });
   };
 
   const create = () => {
     const id = parseVideoId(video);
     if (!id) return setError("That doesn’t look like a YouTube link or video ID.");
-    enterRoom("room:create", { name, video: id });
+    enterRoom("room:create", { name: me.name, color: me.color, video: id });
   };
   const join = (e) => {
     e.preventDefault();
-    if (code.trim()) enterRoom("room:join", { room: code, name });
+    if (code.trim()) enterRoom("room:join", { room: code, name: me.name, color: me.color });
   };
 
   // Called when someone else plays, pauses or skips.
@@ -182,20 +185,19 @@ export default function Page() {
     return (
       <main className="shell">
         <section className="lobby card">
-          <h1><b>me&you</b>tube</h1>
+          <h1><b>me&you</b><i>tube</i></h1>
           <p className="lede">Paste a YouTube link, share the room code, and watch in sync. No accounts. Rooms disappear when everyone leaves.</p>
 
-          <label className="field">
-            <span>Display name</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} placeholder="Guest" autoComplete="off" />
-          </label>
+          {me && (
+            <p>You are: <b style={{ color: me.color }}>{me.name}</b></p>
+          )}
 
           <label className="field">
             <span>YouTube link or video ID</span>
             <input value={video} onChange={(e) => setVideo(e.target.value)} placeholder="https://youtu.be/dQw4w9WgXcQ" autoComplete="off" spellCheck={false} />
           </label>
 
-          <button className="primary" onClick={create} disabled={busy || !video.trim()}>Create a room</button>
+          <button className="primary" onClick={create} disabled={busy || !video.trim() || !me}>Create a room</button>
 
           <div className="or">or join one</div>
 
@@ -245,7 +247,7 @@ export default function Page() {
 
           <div className="people" aria-label="People in this room">
             {users.map((u) => (
-              <span key={u.id} className="chip" style={{ "--c": tint(u.id) }}>
+              <span key={u.id} className="chip" style={{ "--c": u.color || tint(u.id) }}>
                 {u.name}{u.id === room.you.id ? " (you)" : ""}
               </span>
             ))}
@@ -259,7 +261,7 @@ export default function Page() {
               ) : (
                 <li key={m.id} className={`msg ${m.from.id === room.you.id ? "mine" : ""}`}>
                   <div className="meta">
-                    <b style={{ color: tint(m.from.id) }}>{m.from.name}</b>
+                    <b style={{ color: m.from.color || tint(m.from.id) }}>{m.from.name}</b>
                     <time>{time(m.ts)}</time>
                   </div>
                   <p>{m.text}</p>
