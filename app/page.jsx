@@ -142,7 +142,7 @@ export default function Page() {
   };
   const join = (e) => {
     e.preventDefault();
-    if (code.trim()) enterRoom("room:join", { room: code, name: me.name, color: me.color });
+    if (code.trim() && me) enterRoom("room:join", { room: code, name: me.name, color: me.color });
   };
 
   // Called when someone else plays, pauses or skips.
@@ -203,7 +203,7 @@ export default function Page() {
 
           <form onSubmit={join} className="joinrow">
             <input aria-label="Room code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="amber-fox-42" autoComplete="off" spellCheck={false} />
-            <button disabled={busy || !code.trim()}>Join</button>
+            <button disabled={busy || !code.trim() || !me}>Join</button>
           </form>
 
           {error && <p role="alert" className="error">{error}</p>}
