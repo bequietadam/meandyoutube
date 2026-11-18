@@ -56,7 +56,7 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED`
 ## Cross-step notes
 - Identity shape: `{ id: <8 random chars>, name: "<adjective> <animal>", color: "#rrggbb" }`.
 - localStorage key: `meandyoutube-identity`.
-- Server color rule: accept only `/^#[0-9a-f]{6}$/i`; on mismatch derive deterministically from the user id.
+- Server color rule: accept only `/^#[0-9a-f]{6}$/i`; missing/invalid → fixed default `#6b7280`.
 - Palette (10): #ef4444 #f97316 #eab308 #22c55e #14b8a6 #3b82f6 #8b5cf6 #ec4899 #f59e0b #6b7280.
 - The client identity `id` is the user id sent to the server; the server's `randomUUID` is only the fallback when no valid id arrives.
 - Post-review fix: the Join button is disabled until `me` loads and the `join` handler also guards on `me`, so a form submit before the identity effect fires can't throw on `me.name`.

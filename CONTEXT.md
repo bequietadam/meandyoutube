@@ -11,8 +11,8 @@ gets an auto-generated username and palette color; rooms evaporate when empty.
   reconnecting client reuses it via `sessionRef`. The server's `randomUUID` is
   only the fallback when no valid id is sent.
 - `color` is optional end-to-end: an absent or malformed hex on the server falls
-  back to a deterministic color derived from the user id, keeping the API
-  backward compatible with older clients.
+  back to one fixed default color, `#6b7280`, keeping the API backward compatible
+  with older clients.
 - The server's room-code word lists (ADJ/NOUN) and the "Guest" name fallback are
   untouched by this change.
 - `app/page.jsx` keeps the existing hue-from-id tint as a rendering fallback for
@@ -32,9 +32,8 @@ gets an auto-generated username and palette color; rooms evaporate when empty.
 - Identity shape: `{ id: <8 random chars>, name: "<adjective> <animal>", color: "#rrggbb" }`.
 - Word lists: exactly 16 lowercase adjectives, 20 lowercase animals.
 - Palette (10 hex): #ef4444 #f97316 #eab308 #22c55e #14b8a6 #3b82f6 #8b5cf6 #ec4899 #f59e0b #6b7280.
-- Server color rule: accept only `/^#[0-9a-f]{6}$/i`; otherwise derive from the user id.
-- Derive function (`lib/chat.js` `colorFor`): 31-multiplier char-code hash kept in a
-  32-bit unsigned int (`h = (h*31 + charCode) >>> 0`), index `h % 10` into the palette.
+- Server color rule: accept only `/^#[0-9a-f]{6}$/i`; missing/invalid → fixed
+  default `#6b7280` (`lib/chat.js` `cleanColor` + `DEFAULT_COLOR`).
 - User object broadcast in roster/presence: `{ id, name, color }`.
 
 ### Socket events (client -> server)
