@@ -97,8 +97,8 @@ export default function RoomPage() {
     if (!s.by) return;
     const text =
       s.action === "play" ? `${s.by} played at ${fmt(s.time)}`
-      : s.action === "pause" ? `${s.by} paused at ${fmt(s.time)}`
-      : `${s.by} skipped to ${fmt(s.time)}`;
+        : s.action === "pause" ? `${s.by} paused at ${fmt(s.time)}`
+          : `${s.by} skipped to ${fmt(s.time)}`;
     setItems((prev) => [...prev, { type: "event", id: uid(), text }]);
   };
 
@@ -115,6 +115,7 @@ export default function RoomPage() {
   };
 
   const leave = () => {
+    setRoom(null);   // unmount the player first, so it never sees a null socket
     leaveRoom();
     router.push("/");
   };
@@ -125,7 +126,7 @@ export default function RoomPage() {
     setTimeout(() => setCopied(""), 1500);
   };
 
-  if (fatal) {
+  if (fatal || !store.socket) {
     return (
       <main className="shell">
         <section className="lobby card">
