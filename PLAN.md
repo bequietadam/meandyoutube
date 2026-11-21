@@ -1,62 +1,81 @@
-# PLAN: meandyoutube — anonymous generated usernames with palette colors
+# PLAN: meandyoutube — split the room into its own route
 
-> Model budget: ~4 steps. Each step touches at most 1–2 files and 1 logical unit
-> (one function, one component, one test file).
+> Model budget: ~4 steps. Each step touches at most 1–2 files and 1 logical unit.
 > Context rule: each step may read **only** the files listed under "Reads".
+> **No `git commit` in steps 1–3.** The single commit (branch `feat/room-page-cc`,
+> already created and checked out) happens in step 4 only.
 
 Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED`
 
 ## Assumptions
-- The identity `{ id, name, color }` is generated once per browser and persisted in localStorage under `meandyoutube-identity`; a returning visitor keeps the same username and color.
-- The client-generated `id` (8 random chars) is sent as the user id, so reconnects reuse it via `sessionRef`; the server's `randomUUID` is only the fallback when no valid id is supplied.
-- `color` is optional end-to-end: the server accepts only `/^#[0-9a-f]{6}$/i` and otherwise derives a deterministic color from the user id, keeping the API backward compatible with old clients.
-- The existing hue-from-id tint in `page.jsx` stays as the rendering fallback for any user object that lacks a stored color.
-- The single commit on `feat/mvp` bundles the pre-existing logo tweaks in `page.jsx`/`globals.css` together with the new identity changes.
+- `store.clock` is ref-shaped: `{ current: { offset } }`, so `<SyncedPlayer clockRef={store.clock}>` keeps reading `clockRef.current.offset` unchanged.
+- `joinRoom(code, me)` short-circuits: if `store.joined` exists with `room === code` and `you.id === me.id`, it resolves with the stored ack and emits nothing — this is the empty-page fix after create → navigate.
+- `store.onRejoined` is a hook the room page registers; it receives the full re-join ack, **including** `{ ok: false, error }`; the page decides the fatal state.
+- Step 3 recovers the pre-rewrite room JSX from git history (`git show HEAD:app/page.jsx`, the room branch ~lines 215–283), because step 2 has already replaced the working-tree file with the lobby.
+- `leaveRoom()` is idempotent: safe to call when no socket/session exists (the lobby mount calls it unconditionally).
 
-## Step 1 — Add client identity module `lib/identity.js`
-- **Goal:** Provide a client-side module that generates an anonymous identity and persists it in localStorage with SSR-safe guards.
+## Step 1 — Extract the shared client into `lib/roomClient.js`
+- **Goal:** Move the socket lifecycle, clock sync, create/join, and reconnect re-join out of `app/page.jsx` into a module-level `store` that survives Next.js client-side navigation.
 - **Reads:** `app/page.jsx`
-- **Writes:** `lib/identity.js`
-- **Acceptance:** `node --check lib/identity.js` passes; module exports `generateIdentity()` -> `{ id (8 chars), name ("adjective animal"), color }` and `loadOrCreateIdentity()` (no `window` -> generate; corrupt JSON -> regenerate; storage error -> keep in-memory), using exactly 16 adjectives, 20 animals, and the 10-hex palette.
+- **Writes:** `lib/roomClient.js`
+- **Acceptance:** `node --check lib/roomClient.js` exits 0; the module exports exactly `store`, `getSocket`, `createRoom`, `joinRoom`, `leaveRoom`; it imports `socket.io-client` and no React.
 - **Status:** DONE
-- **Summary:** Added `lib/identity.js` with named exports `generateIdentity()` and `loadOrCreateIdentity()` (16 adjectives, 20 animals, 10-hex palette).
-  `id` = 8 chars a-z0-9 via `crypto.getRandomValues` (Math.random fallback); storage guarded: no `window` -> in-memory, corrupt entry -> regenerate + save, storage throw -> keep in-memory.
-  Verified with `node --check` and a `node -e` smoke test (id length/charset, name regex, palette membership).
+- **Summary:** `lib/roomClient.js` created verbatim: module-level `store` (survives client-side nav) with lazy `getSocket()`, best-of-4 `syncClock`, reconnect re-join via `store.onRejoined`, `createRoom`/`joinRoom` with `joining` dedupe and join short-circuit, idempotent `leaveRoom()`. `node --check` exits 0; exports exactly `store, getSocket, createRoom, joinRoom, leaveRoom`; imports `socket.io-client`, no React. No other files touched; no commit (step 4 only).
 
-## Step 2 — Extend server `lib/chat.js` with user color
-- **Goal:** Accept an optional `color` in `room:create`/`room:join`, sanitize it, and store it in the user object broadcast in roster/presence.
-- **Reads:** `lib/chat.js`
-- **Writes:** `lib/chat.js`
-- **Acceptance:** `node --check server.js` passes; user objects are `{ id, name, color }`; malformed/absent color derives deterministically from the user id; ADJ/NOUN room-code lists and the "Guest" fallback are untouched.
-- **Status:** DONE
-- **Summary:** `room:create`/`room:join` now accept optional `color`; `cleanColor(c, id)` accepts only `/^#[0-9a-f]{6}$/i`,
-  else `colorFor(id)` derives deterministically (31-char hash mod 10) into the shared 10-color palette.
-  Stored user is `{ id, name, color }`, flowing unchanged through roster/presence/chat; ADJ/NOUN and "Guest" untouched. `node --check` passes for both files.
+Module scope (NOT component scope) state:
+- `store = { socket: null, ready: null, clock: { current: { offset: 0 } }, session: null, joined: null, joining: null, onRejoined: null }`
+  - `session`: `{ code, name, userId, color }` — used to re-join after a dropped connection.
+  - `joined`: the last successful create/join ack `{ ok, room, you, users, history, video }`.
+  - `joining`: in-flight create/join promise (dedupe so double-clicks can't fire two emits).
+- `getSocket()` — lazy `io(SOCKET_URL, { transports: ["websocket"] })` (same `NEXT_PUBLIC_SOCKET_URL` rule as today). On `connect`: run `syncClock` (best of 4 pings, as in the current page), resolve `store.ready`, and if `store.session` exists, re-emit `room:join` with the stored session and pass the ack to `store.onRejoined?.(res)`; on a failed re-join clear `store.session`/`store.joined` first. `connect_error` disconnects and nulls `store.socket` **only when there is no session** (in-room: keep retrying quietly). `chat`/`presence` events are NOT wired here — the room page subscribes on its own.
+- `createRoom(me, videoId)` → dedupe via `store.joining`; `socket.timeout(8000).emitWithAck("room:create", { name: me.name, video: videoId, color: me.color })`; on success set `store.session` and `store.joined`, resolve with the ack.
+- `joinRoom(code, me)` → short-circuit per Assumption 2; otherwise `room:join` with `{ room: code, name: me.name, color: me.color }` (no `userId` on a fresh join); same session/joined bookkeeping.
+- `leaveRoom()` → `socket?.emit("room:leave")`, `socket?.disconnect()`, then null `socket`, `ready`, `session`, `joined`, `joining`, `onRejoined`.
 
-## Step 3 — Rework `app/page.jsx` lobby to auto-identity
-- **Goal:** Replace the typed Display-name input with a read-only auto-generated identity and send name plus color in every room payload.
-- **Reads:** `app/page.jsx`, `lib/identity.js`
+## Step 2 — Rewrite `app/page.jsx` as lobby-only
+- **Goal:** Turn the home page into a pure lobby with zero socket state: creating and joining only `router.push("/<code>")`.
+- **Reads:** `app/page.jsx`, `lib/roomClient.js`
 - **Writes:** `app/page.jsx`
-- **Acceptance:** Name input and name state are removed; identity loads in a mount-only (client-only) `useEffect`; lobby shows read-only "You are: <name>" in the user's color; `room:create`, `room:join`, and the reconnect path send name AND color; user chips and chat sender names render with the user's color (fallback: existing hue-from-id tint).
+- **Acceptance:** `grep -n "socket.io-client\|SyncedPlayer" app/page.jsx` matches nothing; `grep -n "router.push" app/page.jsx` shows the create and join handlers; the file renders only the lobby (no topbar/stage/sidebar JSX).
 - **Status:** DONE
-- **Summary:** Removed the Display-name input and `name` state; identity loads in a mount-only client-only `useEffect` (`me` state).
-  Lobby shows read-only "You are: <name>" in `me.color`; Create disabled until `me` loads; chips/chats prefer stored color over `tint(id)`.
-  `room:create`, `room:join`, and the reconnect path (via extended `sessionRef`/`applyJoined` color) all send name + color. `npm run build` passes.
+- **Summary:** `app/page.jsx` rewritten verbatim as a pure lobby: mount effect loads identity, calls `leaveRoom()`, and redirects legacy `?room=code` → `/<code>`; create validates `parseVideoId`, `createRoom(me, id)` → `router.push("/<code>")`; join just `router.push`. All socket refs, room JSX, and `SyncedPlayer`/`io` imports are gone.
 
-## Step 4 — Verify and commit
-- **Goal:** Run the build and syntax checks, then make one git commit on branch `feat/mvp` of all working-tree changes.
-- **Reads:** — (none)
-- **Writes:** — (no file; a single git commit)
-- **Acceptance:** `npm run build` succeeds, `node --check server.js` passes, and exactly one new commit on `feat/mvp` with message "feat: anonymous generated usernames with palette colors" includes `lib/identity.js`, `lib/chat.js`, `app/page.jsx`, and `globals.css`.
+Behavior:
+- Client-only mount effect loads identity via `loadOrCreateIdentity()`; the Create button stays disabled until `me` is set (as today).
+- Mount effect also: `leaveRoom()` (browser-back = leave room), and if `?room=code` is present in the query string → `router.replace("/" + code)` (old-style invite links redirect to the new format).
+- "Create a room": validate with `parseVideoId` (inline error for bad links, as today), `const res = await createRoom(me, videoId)`, then `router.push("/" + res.room)`.
+- "Join" form: just `router.push("/" + code.trim())` — no socket, no busy state; join errors (bad code, no room) surface on the room page.
+- Delete: all socket refs, `getSocket`, `syncClock`, `applyJoined`, `reset`, the room JSX branch, and the `SyncedPlayer`/`io` imports.
+
+## Step 3 — New room route `app/[code]/page.jsx`
+- **Goal:** A `/<code>` page that joins the room through the shared module and renders the topbar, `<SyncedPlayer>`, people chips, and chat.
+- **Reads:** `lib/roomClient.js`, `components/SyncedPlayer.jsx` (room markup is copied from `git show HEAD:app/page.jsx`)
+- **Writes:** `app/[code]/page.jsx`
+- **Acceptance:** the mount effect calls `joinRoom(code, me)`; `store.onRejoined` is registered and cleared on unmount; the fatal "no room" state renders a back-to-home button; `<SyncedPlayer>` receives `videoId, initial, socket, clockRef={store.clock}, apiRef, onRemote`. Full compile check happens in step 4.
 - **Status:** DONE
-- **Summary:** `npm run build` and `node --check` for `server.js`, `lib/chat.js`, `lib/identity.js` all pass on branch `feat/mvp`.
-  One commit "feat: anonymous generated usernames with palette colors" contains exactly the six expected files
-  (`lib/identity.js`, `lib/chat.js`, `app/page.jsx`, `app/globals.css`, `PLAN.md`, `CONTEXT.md`); verified via `git show --stat HEAD`.
+- **Summary:** `app/[code]/page.jsx` created verbatim: mount loads identity and calls `joinRoom(code, me)` (short-circuits to the stored ack); `store.onRejoined` registered to re-apply state on reconnect (fatal path calls `leaveRoom()` first); fatal state renders a "Back to home" button; renders topbar, `<SyncedPlayer>` with `videoId, initial, socket, clockRef={store.clock}, apiRef, onRemote`, people chips, and chat. All acceptance markers grep-verified in the written file; no other files touched, no commit (step 4 only).
+
+Behavior:
+- `useParams()` → `code`; client-only identity load (same pattern as the lobby).
+- Mount: `const res = await joinRoom(code, me)` (short-circuits to the stored response if the room was just created — the empty-page fix). On `res.ok`: set room/users/items/video state; on a re-join, `playerApiRef.current?.applyState(res.video)` to catch up.
+- Register `store.onRejoined = (res2) => res2.ok ? applyJoined(res2) : setFatal("The room closed while you were away.")` (re-join also re-applies `applyState`); clear the hook on unmount — do NOT disconnect there (leaving the room is the lobby's job; its mount calls `leaveRoom()`).
+- Wire `socket.on("chat")` / `socket.on("presence")` from `getSocket()` for the log and people list (same rendering as the old page, including the hue-from-id `tint` fallback for missing colors).
+- On `res.ok === false`: fatal state — error text plus a "Back to home" button (`router.push("/")`).
+- Topbar: copy code, copy invite link (now `${window.location.origin}/${code}`), and Leave → `leaveRoom()` then `router.push("/")`.
+
+## Step 4 — Verify and make the single commit
+- **Goal:** Verify the build and the server syntax, then make the one and only git commit on `feat/room-page-cc`.
+- **Reads:** —
+- **Writes:** — (commit only, no file edits)
+- **Acceptance:** `npm run build` exits 0; `node --check server.js` and `node --check lib/roomClient.js` exit 0; `git log --oneline -1` on `feat/room-page-cc` shows exactly one new commit covering `lib/roomClient.js`, `app/page.jsx`, `app/[code]/page.jsx` (steps 1–3 added no commits).
+- **Status:** DONE
+- **Summary:** `npm run build` exits 0; `node --check server.js` and `node --check lib/roomClient.js` exit 0. Working tree matched exactly the five expected files; single commit on `feat/room-page-cc` covering `lib/roomClient.js`, `app/page.jsx`, `app/[code]/page.jsx`, `PLAN.md`, `CONTEXT.md`; tree clean after commit.
+
+Commit message: `Move room state into lib/roomClient.js; split lobby and room into separate routes` (stage `lib/roomClient.js`, `app/page.jsx`, `app/[code]/page.jsx`, plus `CONTEXT.md`/`PLAN.md` if changed).
 
 ## Cross-step notes
-- Identity shape: `{ id: <8 random chars>, name: "<adjective> <animal>", color: "#rrggbb" }`.
-- localStorage key: `meandyoutube-identity`.
-- Server color rule: accept only `/^#[0-9a-f]{6}$/i`; missing/invalid → fixed default `#6b7280`.
-- Palette (10): #ef4444 #f97316 #eab308 #22c55e #14b8a6 #3b82f6 #8b5cf6 #ec4899 #f59e0b #6b7280.
-- The client identity `id` is the user id sent to the server; the server's `randomUUID` is only the fallback when no valid id arrives.
-- Post-review fix: the Join button is disabled until `me` loads and the `join` handler also guards on `me`, so a form submit before the identity effect fires can't throw on `me.name`.
+- **No commits in steps 1–3** — the single final commit is step 4, on `feat/room-page-cc` (branch already exists and is checked out).
+- `store` contract (step 1 → steps 2–3): `store = { socket, ready, clock: { current: { offset } }, session, joined, joining, onRejoined }`; `getSocket()`; `createRoom(me, videoId) → Promise<ack>`; `joinRoom(code, me) → Promise<ack>`; `leaveRoom()`.
+- Server ack shape (unchanged): `{ ok, room, you, users, history, video }` | `{ ok: false, error }`.
+- Unchanged on purpose: `components/SyncedPlayer.jsx` (props `videoId, initial, socket, clockRef, apiRef, onRemote`), `lib/identity.js` (`loadOrCreateIdentity()` → `{ id, name, color }`), `lib/youtube.js` (`parseVideoId`), and the whole server socket API (`clock`, `room:create`, `room:join`, `room:leave`, `chat`, `player:update` → `chat`, `presence`, `player:state`).
+- Invite link format is now `/<code>`; old `/?room=code` is redirected by the lobby.
