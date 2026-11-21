@@ -5,7 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import SyncedPlayer from "../../components/SyncedPlayer.jsx";
 import { loadOrCreateIdentity } from "../../lib/identity.js";
-import { getSocket, joinRoom, leaveRoom, store } from "../../lib/roomClient.js";
+import { parseVideoId } from "../../lib/youtube.js";
+import { getSocket, joinRoom, leaveRoom, changeVideo, store } from "../../lib/roomClient.js";
 
 // Stable hue per user id, used as a fallback when a user has no colour.
 const hue = (id) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
@@ -35,6 +36,8 @@ export default function RoomPage() {
   const [items, setItems] = useState([]);
   const [draft, setDraft] = useState("");
   const [copied, setCopied] = useState("");
+  const [changing, setChanging] = useState(false); // is the "change video" input open
+  const [newVideo, setNewVideo] = useState("");
 
   useEffect(() => { setMe(loadOrCreateIdentity()); }, []);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [items]);
@@ -58,12 +61,17 @@ export default function RoomPage() {
       setUsers(users);
       setItems((prev) => [...prev, { type: "event", id: uid(), text: `${user.name} ${type === "joined" ? "joined" : "left"}` }]);
     };
+    const onVideoChanged = ({ video, by }) => {
+      setRoom((r) => r && { ...r, videoId: video.id, initial: video });
+      setItems((prev) => [...prev, { type: "event", id: uid(), text: `${by} changed the video` }]);
+    };
 
     setConnected(s.connected);
     s.on("connect", onConnect);
     s.on("disconnect", onDisconnect);
     s.on("chat", onChat);
     s.on("presence", onPresence);
+    s.on("video:changed", onVideoChanged);
 
     store.onRejoined = (res) => {
       if (res) {
@@ -86,6 +94,7 @@ export default function RoomPage() {
       s.off("disconnect", onDisconnect);
       s.off("chat", onChat);
       s.off("presence", onPresence);
+      s.off("video:changed", onVideoChanged);
     };
   }, [me, code]);
 
@@ -112,6 +121,20 @@ export default function RoomPage() {
       else if (!res.ok && res.error) setError(res.error);
     });
     setDraft("");
+  };
+
+  const submitVideo = async (e) => {
+    e.preventDefault();
+    const id = parseVideoId(newVideo);
+    if (!id) return setError("That doesn’t look like a YouTube link or video ID.");
+    setError("");
+    try {
+      await changeVideo(id);
+      setNewVideo("");
+      setChanging(false);
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   const leave = () => {
@@ -160,12 +183,28 @@ export default function RoomPage() {
             <small>Anyone in the room can play, pause and skip for everyone.</small>
           </div>
           <div className="actions">
+            <button onClick={() => setChanging((v) => !v)}>Change video</button>
             <button onClick={() => copy("link", `${window.location.origin}/${encodeURIComponent(room.code)}`)}>
               {copied === "link" ? "Copied!" : "Copy invite link"}
             </button>
             <button onClick={leave}>Leave</button>
           </div>
         </header>
+
+        {changing && (
+          <form onSubmit={submitVideo} className="joinrow card">
+            <input
+              aria-label="New YouTube link"
+              value={newVideo}
+              onChange={(e) => setNewVideo(e.target.value)}
+              placeholder="https://youtu.be/dQw4w9WgXcQ"
+              autoComplete="off"
+              spellCheck={false}
+              autoFocus
+            />
+            <button className="primary" disabled={!newVideo.trim()}>Switch</button>
+          </form>
+        )}
 
         <div className="stage card">
           <SyncedPlayer

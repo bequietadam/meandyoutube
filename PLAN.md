@@ -1,81 +1,64 @@
-# PLAN: meandyoutube — split the room into its own route
+# PLAN: meandyoutube — change the video from inside a room
 
-> Model budget: ~4 steps. Each step touches at most 1–2 files and 1 logical unit.
+> Model budget: ~4 steps. Each step touches at most 1–2 files and 1 logical unit
+> (one function, one component, one test file).
 > Context rule: each step may read **only** the files listed under "Reads".
-> **No `git commit` in steps 1–3.** The single commit (branch `feat/room-page-cc`,
-> already created and checked out) happens in step 4 only.
+> **No `git commit` in steps 1–3.** The single commit (branch `feat/room-page-cc`)
+> happens in step 4 only.
 
 Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED`
 
 ## Assumptions
-- `store.clock` is ref-shaped: `{ current: { offset } }`, so `<SyncedPlayer clockRef={store.clock}>` keeps reading `clockRef.current.offset` unchanged.
-- `joinRoom(code, me)` short-circuits: if `store.joined` exists with `room === code` and `you.id === me.id`, it resolves with the stored ack and emits nothing — this is the empty-page fix after create → navigate.
-- `store.onRejoined` is a hook the room page registers; it receives the full re-join ack, **including** `{ ok: false, error }`; the page decides the fatal state.
-- Step 3 recovers the pre-rewrite room JSX from git history (`git show HEAD:app/page.jsx`, the room branch ~lines 215–283), because step 2 has already replaced the working-tree file with the lobby.
-- `leaveRoom()` is idempotent: safe to call when no socket/session exists (the lobby mount calls it unconditionally).
+- Only ONE git commit — in step 4, on branch `feat/room-page-cc`. Steps 1–3 must NOT commit (user requirement).
+- `video:change` shares chat's `sent` rate-limit counter (10 per 5s); no separate limiter is added.
+- A new video resets the room to paused at 0:00 (`{ id, playing: false, time: 0, at: Date.now() }`);
+  autoplay is deliberately avoided (browsers block autoplay for users without prior interaction).
+- A stray `player:update` from the old video may land right after a switch and be applied to the
+  new one; accepted as rare and harmless (optional follow-up: include the video id in
+  `player:update` and drop mismatches server-side).
+- Late joiners and reconnects need no work: `enter()` already returns `room.video`.
 
-## Step 1 — Extract the shared client into `lib/roomClient.js`
-- **Goal:** Move the socket lifecycle, clock sync, create/join, and reconnect re-join out of `app/page.jsx` into a module-level `store` that survives Next.js client-side navigation.
-- **Reads:** `app/page.jsx`
+## Step 1 — Server: `video:change` handler in `lib/chat.js`
+- **Goal:** Add a `video:change` socket handler that validates the video, resets the room's video to paused at 0:00, and broadcasts `video:changed` to the whole room including the sender.
+- **Reads:** `lib/chat.js`
+- **Writes:** `lib/chat.js`
+- **Acceptance:** `node --check lib/chat.js` exits 0. The new `socket.on("video:change", (payload, ack) => ...)` sits right after `player:update`: looks up room/user, rate-limits with the shared `sent` counter (10 per 5s), validates `parseVideoId(obj(payload).video)`, sets `room.video = { id: videoId, playing: false, time: 0, at: Date.now() }`, then `io.to(code).emit("video:changed", { video: room.video, by: user.name })` (io.to, NOT socket.to — sender included) and `reply(ack, { ok: true })`. The two protocol comment lines (`video:change` client→server, `video:changed` server→client) are added to the header comments.
+- **Status:** DONE
+- **Summary:** Added `video:change` handler right after `player:update` in `lib/chat.js`: room/user lookup, shared `sent` rate limit (10/5s), `parseVideoId` validation, resets `room.video` to paused at 0:00, broadcasts `video:changed {video, by}` via `io.to` (sender included), acks `{ok:true}`. Both protocol comment lines added to the header. `node --check` passes for `lib/chat.js` and `server.js`.
+
+## Step 2 — Client: `video:changed` listener + `changeVideo()` in `lib/roomClient.js`
+- **Goal:** Keep `store.joined` current on `video:changed` and export `changeVideo(videoId)` so the room page can switch the video with an ack.
+- **Reads:** `lib/roomClient.js`
 - **Writes:** `lib/roomClient.js`
-- **Acceptance:** `node --check lib/roomClient.js` exits 0; the module exports exactly `store`, `getSocket`, `createRoom`, `joinRoom`, `leaveRoom`; it imports `socket.io-client` and no React.
+- **Acceptance:** `node --check lib/roomClient.js` exits 0. Inside `getSocket()`, right after the `connect_error` handler: `s.on("video:changed", ({ video }) => { if (store.joined) store.joined = { ...store.joined, video }; })` (keeps the cached join response current so a remount doesn't resurrect the old video). New export at the bottom: `changeVideo(videoId)` — rejects if no socket, else `store.socket.timeout(5000).emit("video:change", { video: videoId }, (err, res) => ...)` with the standard error messages ("The server didn’t respond. Try again." / `res.error`).
 - **Status:** DONE
-- **Summary:** `lib/roomClient.js` created verbatim: module-level `store` (survives client-side nav) with lazy `getSocket()`, best-of-4 `syncClock`, reconnect re-join via `store.onRejoined`, `createRoom`/`joinRoom` with `joining` dedupe and join short-circuit, idempotent `leaveRoom()`. `node --check` exits 0; exports exactly `store, getSocket, createRoom, joinRoom, leaveRoom`; imports `socket.io-client`, no React. No other files touched; no commit (step 4 only).
+- **Summary:** Added `s.on("video:changed", ...)` inside `getSocket()` right after the `connect_error` handler, refreshing `store.joined = { ...store.joined, video }` when present. Added `changeVideo(videoId)` export at the bottom: rejects with "Not connected." if no socket, else `store.socket.timeout(5000).emit("video:change", { video: videoId }, ...)` with the standard error messages. `node --check` exits 0.
 
-Module scope (NOT component scope) state:
-- `store = { socket: null, ready: null, clock: { current: { offset: 0 } }, session: null, joined: null, joining: null, onRejoined: null }`
-  - `session`: `{ code, name, userId, color }` — used to re-join after a dropped connection.
-  - `joined`: the last successful create/join ack `{ ok, room, you, users, history, video }`.
-  - `joining`: in-flight create/join promise (dedupe so double-clicks can't fire two emits).
-- `getSocket()` — lazy `io(SOCKET_URL, { transports: ["websocket"] })` (same `NEXT_PUBLIC_SOCKET_URL` rule as today). On `connect`: run `syncClock` (best of 4 pings, as in the current page), resolve `store.ready`, and if `store.session` exists, re-emit `room:join` with the stored session and pass the ack to `store.onRejoined?.(res)`; on a failed re-join clear `store.session`/`store.joined` first. `connect_error` disconnects and nulls `store.socket` **only when there is no session** (in-room: keep retrying quietly). `chat`/`presence` events are NOT wired here — the room page subscribes on its own.
-- `createRoom(me, videoId)` → dedupe via `store.joining`; `socket.timeout(8000).emitWithAck("room:create", { name: me.name, video: videoId, color: me.color })`; on success set `store.session` and `store.joined`, resolve with the ack.
-- `joinRoom(code, me)` → short-circuit per Assumption 2; otherwise `room:join` with `{ room: code, name: me.name, color: me.color }` (no `userId` on a fresh join); same session/joined bookkeeping.
-- `leaveRoom()` → `socket?.emit("room:leave")`, `socket?.disconnect()`, then null `socket`, `ready`, `session`, `joined`, `joining`, `onRejoined`.
-
-## Step 2 — Rewrite `app/page.jsx` as lobby-only
-- **Goal:** Turn the home page into a pure lobby with zero socket state: creating and joining only `router.push("/<code>")`.
-- **Reads:** `app/page.jsx`, `lib/roomClient.js`
-- **Writes:** `app/page.jsx`
-- **Acceptance:** `grep -n "socket.io-client\|SyncedPlayer" app/page.jsx` matches nothing; `grep -n "router.push" app/page.jsx` shows the create and join handlers; the file renders only the lobby (no topbar/stage/sidebar JSX).
-- **Status:** DONE
-- **Summary:** `app/page.jsx` rewritten verbatim as a pure lobby: mount effect loads identity, calls `leaveRoom()`, and redirects legacy `?room=code` → `/<code>`; create validates `parseVideoId`, `createRoom(me, id)` → `router.push("/<code>")`; join just `router.push`. All socket refs, room JSX, and `SyncedPlayer`/`io` imports are gone.
-
-Behavior:
-- Client-only mount effect loads identity via `loadOrCreateIdentity()`; the Create button stays disabled until `me` is set (as today).
-- Mount effect also: `leaveRoom()` (browser-back = leave room), and if `?room=code` is present in the query string → `router.replace("/" + code)` (old-style invite links redirect to the new format).
-- "Create a room": validate with `parseVideoId` (inline error for bad links, as today), `const res = await createRoom(me, videoId)`, then `router.push("/" + res.room)`.
-- "Join" form: just `router.push("/" + code.trim())` — no socket, no busy state; join errors (bad code, no room) surface on the room page.
-- Delete: all socket refs, `getSocket`, `syncClock`, `applyJoined`, `reset`, the room JSX branch, and the `SyncedPlayer`/`io` imports.
-
-## Step 3 — New room route `app/[code]/page.jsx`
-- **Goal:** A `/<code>` page that joins the room through the shared module and renders the topbar, `<SyncedPlayer>`, people chips, and chat.
-- **Reads:** `lib/roomClient.js`, `components/SyncedPlayer.jsx` (room markup is copied from `git show HEAD:app/page.jsx`)
+## Step 3 — Room page: change-video UI in `app/[code]/page.jsx`
+- **Goal:** Add a "Change video" topbar button, an input row, and a `video:changed` handler so any user in the room can switch the video.
+- **Reads:** `app/[code]/page.jsx`
 - **Writes:** `app/[code]/page.jsx`
-- **Acceptance:** the mount effect calls `joinRoom(code, me)`; `store.onRejoined` is registered and cleared on unmount; the fatal "no room" state renders a back-to-home button; `<SyncedPlayer>` receives `videoId, initial, socket, clockRef={store.clock}, apiRef, onRemote`. Full compile check happens in step 4.
+- **Acceptance:** The page imports `parseVideoId` and `changeVideo`; new state `changing` (input open) + `newVideo`; new `onVideoChanged({ video, by })` handler (updates `room.videoId`/`room.initial` via `setRoom` and appends an event item "`${by}` changed the video") registered and unregistered with the other socket listeners in the big `useEffect`; new `submitVideo` submit handler (validate with `parseVideoId`, `await changeVideo(id)`, clear state, catch errors); a "Change video" button inside `.actions` before "Copy invite link" that toggles `changing`; right after `</header>` a conditional form row (`className="joinrow card"`, input + "Switch" button) rendered when `changing`.
 - **Status:** DONE
-- **Summary:** `app/[code]/page.jsx` created verbatim: mount loads identity and calls `joinRoom(code, me)` (short-circuits to the stored ack); `store.onRejoined` registered to re-apply state on reconnect (fatal path calls `leaveRoom()` first); fatal state renders a "Back to home" button; renders topbar, `<SyncedPlayer>` with `videoId, initial, socket, clockRef={store.clock}, apiRef, onRemote`, people chips, and chat. All acceptance markers grep-verified in the written file; no other files touched, no commit (step 4 only).
+- **Summary:** Added imports (`parseVideoId`, `changeVideo`), state `changing`/`newVideo`, `onVideoChanged({video, by})` (updates `room.videoId`/`initial`, appends "`${by}` changed the video" event) registered/unregistered in the big `useEffect`, `submitVideo` handler (validate → `await changeVideo(id)` → clear state, catch errors), "Change video" button before "Copy invite link" toggling `changing`, and the conditional `joinrow card` form (input + "Switch") right after `</header>`. All other code verbatim; no commit made.
 
-Behavior:
-- `useParams()` → `code`; client-only identity load (same pattern as the lobby).
-- Mount: `const res = await joinRoom(code, me)` (short-circuits to the stored response if the room was just created — the empty-page fix). On `res.ok`: set room/users/items/video state; on a re-join, `playerApiRef.current?.applyState(res.video)` to catch up.
-- Register `store.onRejoined = (res2) => res2.ok ? applyJoined(res2) : setFatal("The room closed while you were away.")` (re-join also re-applies `applyState`); clear the hook on unmount — do NOT disconnect there (leaving the room is the lobby's job; its mount calls `leaveRoom()`).
-- Wire `socket.on("chat")` / `socket.on("presence")` from `getSocket()` for the log and people list (same rendering as the old page, including the hue-from-id `tint` fallback for missing colors).
-- On `res.ok === false`: fatal state — error text plus a "Back to home" button (`router.push("/")`).
-- Topbar: copy code, copy invite link (now `${window.location.origin}/${code}`), and Leave → `leaveRoom()` then `router.push("/")`.
-
-## Step 4 — Verify and make the single commit
-- **Goal:** Verify the build and the server syntax, then make the one and only git commit on `feat/room-page-cc`.
+## Step 4 — Verify and single final commit
+- **Goal:** Verify the whole change set and make exactly one git commit on branch `feat/room-page-cc`.
 - **Reads:** —
-- **Writes:** — (commit only, no file edits)
-- **Acceptance:** `npm run build` exits 0; `node --check server.js` and `node --check lib/roomClient.js` exit 0; `git log --oneline -1` on `feat/room-page-cc` shows exactly one new commit covering `lib/roomClient.js`, `app/page.jsx`, `app/[code]/page.jsx` (steps 1–3 added no commits).
+- **Writes:** — (git commit of the steps 1–3 changes; no new files)
+- **Acceptance:** `node --check lib/chat.js`, `node --check lib/roomClient.js`, and `npm run build` all pass. Exactly one new commit exists on `feat/room-page-cc` covering `lib/chat.js`, `lib/roomClient.js`, and `app/[code]/page.jsx`; no commits were made during steps 1–3.
 - **Status:** DONE
-- **Summary:** `npm run build` exits 0; `node --check server.js` and `node --check lib/roomClient.js` exit 0. Working tree matched exactly the five expected files; single commit on `feat/room-page-cc` covering `lib/roomClient.js`, `app/page.jsx`, `app/[code]/page.jsx`, `PLAN.md`, `CONTEXT.md`; tree clean after commit.
-
-Commit message: `Move room state into lib/roomClient.js; split lobby and room into separate routes` (stage `lib/roomClient.js`, `app/page.jsx`, `app/[code]/page.jsx`, plus `CONTEXT.md`/`PLAN.md` if changed).
+- **Summary:** `npm run build` exits 0; `node --check` passes for `lib/chat.js` and `lib/roomClient.js`.
+  Working tree held exactly the five expected modifications (steps 1–3 made no commits).
+  Single commit on `feat/room-page-cc` covering `lib/chat.js`, `lib/roomClient.js`, `app/[code]/page.jsx`, `PLAN.md`, `CONTEXT.md`; `HANDOFF.md` left unstaged.
 
 ## Cross-step notes
-- **No commits in steps 1–3** — the single final commit is step 4, on `feat/room-page-cc` (branch already exists and is checked out).
-- `store` contract (step 1 → steps 2–3): `store = { socket, ready, clock: { current: { offset } }, session, joined, joining, onRejoined }`; `getSocket()`; `createRoom(me, videoId) → Promise<ack>`; `joinRoom(code, me) → Promise<ack>`; `leaveRoom()`.
-- Server ack shape (unchanged): `{ ok, room, you, users, history, video }` | `{ ok: false, error }`.
-- Unchanged on purpose: `components/SyncedPlayer.jsx` (props `videoId, initial, socket, clockRef, apiRef, onRemote`), `lib/identity.js` (`loadOrCreateIdentity()` → `{ id, name, color }`), `lib/youtube.js` (`parseVideoId`), and the whole server socket API (`clock`, `room:create`, `room:join`, `room:leave`, `chat`, `player:update` → `chat`, `presence`, `player:state`).
-- Invite link format is now `/<code>`; old `/?room=code` is redirected by the lobby.
+- Steps 1–3 must NOT commit; the single final commit happens in step 4 on branch `feat/room-page-cc`.
+- Protocol: `video:change {video}` client→server → ack `{ ok: true }` | `{ ok: false, error }`
+  (rate-limited, shares chat's `sent` counter). `video:changed {video, by}` server→client is
+  broadcast to everyone INCLUDING the sender (`io.to`, not `socket.to`).
+- New video resets to `{ id, playing: false, time: 0, at: Date.now() }` — paused at 0:00 on purpose.
+- `store.joined` is refreshed on `video:changed` so a `SyncedPlayer` remount (`key={videoId}`)
+  does not resurrect the old video.
+- `SyncedPlayer` is unchanged: remounting via `key={videoId}` is the whole client-side playback switch.
+- No late-joiner/reconnect work: `enter()` already returns `room.video`.

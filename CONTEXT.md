@@ -40,7 +40,7 @@ No accounts: each browser gets an auto-generated username and palette color; roo
 
 ## Naming / API conventions
 - `lib/roomClient.js` exports: `store`, `getSocket()`, `createRoom(me, videoId)`,
-  `joinRoom(code, me)`, `leaveRoom()`.
+  `joinRoom(code, me)`, `leaveRoom()`, `changeVideo(videoId)`.
 - `store` shape: `{ socket, ready, clock: { current: { offset } }, session, joined, joining,
   onRejoined }`; `joined` holds the last server ack `{ ok, room, you, users, history, video }`.
 - `store.onRejoined(res)` receives the full re-join ack, including `{ ok: false, error }`.
@@ -62,11 +62,13 @@ No accounts: each browser gets an auto-generated username and palette color; roo
 - `room:leave`
 - `chat "text"` -> ack `{ ok }` | `{ ok:false, error }`
 - `player:update { playing, time }`
+- `video:change {video}` -> ack `{ ok: true }` | `{ ok: false, error }` (rate-limited; shares chat's `sent` counter, 10 per 5s)
 
 ### Socket events (server -> client)
 - `chat { id, from: {id,name,color}, text, ts }`
 - `presence { type: "joined"|"left", user: {id,name,color}, users: [{id,name,color}] }`
 - `player:state { playing, time, at, action, by }` (sent to everyone except the sender)
+- `video:changed {video, by}` (broadcast to everyone INCLUDING the sender, via `io.to`)
 - Step 1: `store.failReady` lets `connect_error` reject `store.ready` when no session exists, so
   create/join fail fast with the unreachable-server message; `joinRoom` short-circuits
   case-insensitively on the stored code and dedupes concurrent joins by code (`store.joining`);
@@ -74,3 +76,25 @@ No accounts: each browser gets an auto-generated username and palette color; roo
 - The room page registers `store.onRejoined` on mount but does NOT clear it in its own cleanup;
   the lobby's mount `leaveRoom()` (which nulls `onRejoined`) handles that, and the room page's
   fatal re-join path calls `leaveRoom()` before rendering the fatal state.
+
+## Video-switch decisions
+- A new video resets the room to paused at 0:00 (`{ id, playing: false, time: 0, at: Date.now() }`);
+  autoplay is deliberately avoided (browsers block autoplay without prior user interaction).
+- `store.joined` is refreshed on `video:changed` so a `SyncedPlayer` remount (`key={videoId}`)
+  does not resurrect the old video; `SyncedPlayer` itself is unchanged.
+- Late joiners/reconnects need no work: `enter()` already returns `room.video`.
+- Accepted trade-off: a stray `player:update` from the old video can land right after a switch and
+  be applied to the new video (rare, harmless); optional follow-up is to include the video id in
+  `player:update` and drop mismatches server-side.
+- `video:change` reuses the chat handler's exact error strings ("You’re not in a room.",
+  "Slow down a little.", "That doesn’t look like a YouTube link or video ID.") and sits
+  immediately after `player:update` in `lib/chat.js`.
+- `changeVideo(videoId)` is a standalone Promise, not built on `emitWithTimeout` (which needs
+  `me` and calls `remember`): 5s timeout, rejects "Not connected." when there is no socket,
+  resolves on `{ ok: true }`.
+- The `video:changed` listener lives in `getSocket()` and only refreshes `store.joined`; the
+  room page subscribes to the event itself for UI updates, like `chat`/`presence`.
+- Room page change-video UI: a topbar "Change video" button toggles `changing`; a conditional
+  `.joinrow.card` form (input + "Switch") renders right after the header. `submitVideo`
+  validates with `parseVideoId`, then `await changeVideo(id)`; `onVideoChanged` updates
+  `room.videoId`/`room.initial`, so the player switches via the `key={room.videoId}` remount.
