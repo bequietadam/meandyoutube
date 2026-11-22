@@ -177,10 +177,25 @@ export default function RoomPage() {
       <div className="room">
         <header className="topbar card">
           <div className="info">
+            {!changing ? <>
             <button className="code" title="Copy room code" onClick={() => copy("code", room.code)}>
               {copied === "code" ? "Copied!" : room.code}
             </button>
             <small>Anyone in the room can play, pause and skip for everyone.</small>
+            </> : (
+            <form onSubmit={submitVideo} className="joinrow card">
+              <input
+                aria-label="New YouTube link"
+                value={newVideo}
+                onChange={(e) => setNewVideo(e.target.value)}
+                placeholder="https://youtu.be/dQw4w9WgXcQ"
+                autoComplete="off"
+                spellCheck={false}
+                autoFocus
+              />
+              <button className="primary" disabled={!newVideo.trim()}>Switch</button>
+            </form>
+          )}
           </div>
           <div className="actions">
             <button onClick={() => setChanging((v) => !v)}>Change video</button>
@@ -190,21 +205,6 @@ export default function RoomPage() {
             <button onClick={leave}>Leave</button>
           </div>
         </header>
-
-        {changing && (
-          <form onSubmit={submitVideo} className="joinrow card">
-            <input
-              aria-label="New YouTube link"
-              value={newVideo}
-              onChange={(e) => setNewVideo(e.target.value)}
-              placeholder="https://youtu.be/dQw4w9WgXcQ"
-              autoComplete="off"
-              spellCheck={false}
-              autoFocus
-            />
-            <button className="primary" disabled={!newVideo.trim()}>Switch</button>
-          </form>
-        )}
 
         <div className="stage card">
           <SyncedPlayer

@@ -27,13 +27,14 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:tra
 .lede{margin:0;color:var(--muted)}
 .field{display:grid;gap:6px;font-size:.9rem;color:var(--muted)}
 .or{color:var(--muted);font-size:.85rem;text-align:center}
-.joinrow{display:flex;gap:8px}
+.joinrow{display:flex;gap:8px; border: none;}
 .joinrow input{font-family:ui-monospace,Menlo,monospace}
+.room .topbar .joinrow {width: 100%;}
 
 /* Room */
 .room{width:min(1240px,100%);display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
-.topbar{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap}
-.topbar .info{display:grid}
+.topbar{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:32px;padding:12px 16px;flex-wrap:wrap}
+.topbar .info{display:grid; flex-grow:1}
 .topbar small{color:var(--muted)}
 .topbar .actions{display:flex;gap:8px}
 .code{padding:0;border:0;font:600 1.25rem ui-monospace,Menlo,monospace;text-align:left}
