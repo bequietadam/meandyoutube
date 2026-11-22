@@ -16,8 +16,13 @@ No accounts: each browser gets an auto-generated username and palette color; roo
   after a dropped connection (including `{ ok: false }` for a closed room).
 - Lobby mount calls `leaveRoom()` — browser-back from a room leaves the room.
 - Invite link format is now `/<code>`; old `/?room=code` links are redirected by the lobby.
-- `<SyncedPlayer>` is unchanged; it reads `socket` and `clockRef.current.offset`, and
-  `store.clock` keeps the ref shape `{ current: { offset } }`.
+- `<SyncedPlayer>` reads `socket` and `clockRef.current.offset`; `store.clock` keeps the ref
+  shape `{ current: { offset } }`.
+- Local playback actions are reported client-side via the player's `onLocal` prop: the player
+  derives `action` ("play"/"pause"/"seek") BEFORE overwriting `shared`, then emits the socket
+  update and calls `onLocal({ action, time })`. The room log shows "You …" lines from `onLocal`
+  and "Name …" lines from `player:state`/`onRemote`; `apply()` (the remote path) never calls
+  `emit`, so no double lines.
 - Identity is client-owned: `lib/identity.js` generates `{ id, name, color }` once per browser
   and persists it in localStorage. The server only sanitizes what it receives; it never invents
   usernames.
@@ -30,9 +35,8 @@ No accounts: each browser gets an auto-generated username and palette color; roo
 - Pages keep the existing hue-from-id tint as a rendering fallback for any user object that
   lacks a stored color.
 - Identity loads in a mount-only (client-only) `useEffect` to avoid an SSR hydration mismatch.
-- `lib/identity.js` reads `globalThis.crypto.getRandomValues` (WebCrypto, present in Node 19+
-  and all modern browsers) for the 8-char id, with a `Math.random` fallback; word/palette picks
-  use plain `Math.random`.
+- `lib/identity.js` reads `globalThis.crypto.getRandomValues` (WebCrypto, Node 19+ and modern
+  browsers) for the 8-char id, with a `Math.random` fallback; word/palette picks use plain `Math.random`.
 - The stored session carries `{ code, name, userId, color }`; the reconnect re-join re-sends the
   color.
 - The lobby identity line is a plain `<p>` (no new CSS class); the Create button is disabled
@@ -69,10 +73,9 @@ No accounts: each browser gets an auto-generated username and palette color; roo
 - `presence { type: "joined"|"left", user: {id,name,color}, users: [{id,name,color}] }`
 - `player:state { playing, time, at, action, by }` (sent to everyone except the sender)
 - `video:changed {video, by}` (broadcast to everyone INCLUDING the sender, via `io.to`)
-- Step 1: `store.failReady` lets `connect_error` reject `store.ready` when no session exists, so
-  create/join fail fast with the unreachable-server message; `joinRoom` short-circuits
-  case-insensitively on the stored code and dedupes concurrent joins by code (`store.joining`);
-  `chat`/`presence` are NOT wired in `roomClient` — the room page subscribes to both.
+- `store.failReady` lets `connect_error` reject `store.ready` when no session exists, so
+  create/join fail fast; `joinRoom` short-circuits on the stored code and dedupes by code
+  (`store.joining`); `chat`/`presence` are NOT wired in `roomClient` — the room page subscribes.
 - The room page registers `store.onRejoined` on mount but does NOT clear it in its own cleanup;
   the lobby's mount `leaveRoom()` (which nulls `onRejoined`) handles that, and the room page's
   fatal re-join path calls `leaveRoom()` before rendering the fatal state.
@@ -81,20 +84,16 @@ No accounts: each browser gets an auto-generated username and palette color; roo
 - A new video resets the room to paused at 0:00 (`{ id, playing: false, time: 0, at: Date.now() }`);
   autoplay is deliberately avoided (browsers block autoplay without prior user interaction).
 - `store.joined` is refreshed on `video:changed` so a `SyncedPlayer` remount (`key={videoId}`)
-  does not resurrect the old video; `SyncedPlayer` itself is unchanged.
+  does not resurrect the old video.
 - Late joiners/reconnects need no work: `enter()` already returns `room.video`.
 - Accepted trade-off: a stray `player:update` from the old video can land right after a switch and
   be applied to the new video (rare, harmless); optional follow-up is to include the video id in
   `player:update` and drop mismatches server-side.
-- `video:change` reuses the chat handler's exact error strings ("You’re not in a room.",
-  "Slow down a little.", "That doesn’t look like a YouTube link or video ID.") and sits
-  immediately after `player:update` in `lib/chat.js`.
-- `changeVideo(videoId)` is a standalone Promise, not built on `emitWithTimeout` (which needs
-  `me` and calls `remember`): 5s timeout, rejects "Not connected." when there is no socket,
-  resolves on `{ ok: true }`.
-- The `video:changed` listener lives in `getSocket()` and only refreshes `store.joined`; the
-  room page subscribes to the event itself for UI updates, like `chat`/`presence`.
-- Room page change-video UI: a topbar "Change video" button toggles `changing`; a conditional
-  `.joinrow.card` form (input + "Switch") renders right after the header. `submitVideo`
-  validates with `parseVideoId`, then `await changeVideo(id)`; `onVideoChanged` updates
-  `room.videoId`/`room.initial`, so the player switches via the `key={room.videoId}` remount.
+- `video:change` reuses the chat handler's exact error strings and sits immediately after
+  `player:update` in `lib/chat.js`.
+- `changeVideo(videoId)` is a standalone Promise (not on `emitWithTimeout`, which needs `me`):
+  5s timeout, rejects "Not connected." when there is no socket, resolves on `{ ok: true }`.
+- The `video:changed` listener lives in `getSocket()` (only refreshes `store.joined`); the room page subscribes for UI updates, like `chat`/`presence`.
+- Room page change-video UI: topbar "Change video" button toggles `changing`; a conditional
+  `.joinrow.card` form (input + "Switch") after the header; `submitVideo` validates via
+  `parseVideoId` then `await changeVideo(id)`; `onVideoChanged` updates `room.videoId`/`room.initial`.
