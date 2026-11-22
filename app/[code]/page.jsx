@@ -101,15 +101,21 @@ export default function RoomPage() {
   // Leaving the page by any means other than client navigation (tab close) is handled by the server on disconnect.
   // Navigating away inside the app: the lobby calls leaveRoom() when it mounts.
 
-  // Called when someone else plays, pauses or skips.
+  const describe = (action, time) =>
+    action === "play" ? `played at ${fmt(time)}`
+    : action === "pause" ? `paused at ${fmt(time)}`
+    : `skipped to ${fmt(time)}`;
+
+  const addEvent = (text) => setItems((prev) => [...prev, { type: "event", id: uid(), text }]);
+
+  // Someone else played, paused or skipped.
   const onRemote = (s) => {
     if (!s.by) return;
-    const text =
-      s.action === "play" ? `${s.by} played at ${fmt(s.time)}`
-        : s.action === "pause" ? `${s.by} paused at ${fmt(s.time)}`
-          : `${s.by} skipped to ${fmt(s.time)}`;
-    setItems((prev) => [...prev, { type: "event", id: uid(), text }]);
+    addEvent(`${s.by} ${describe(s.action, s.time)}`);
   };
+
+  // You played, paused or skipped.
+  const onLocal = ({ action, time }) => addEvent(`You ${describe(action, time)}`);
 
   const send = (e) => {
     e.preventDefault();
@@ -215,6 +221,7 @@ export default function RoomPage() {
             clockRef={store.clock}
             apiRef={playerApiRef}
             onRemote={onRemote}
+            onLocal={onLocal}
           />
         </div>
 

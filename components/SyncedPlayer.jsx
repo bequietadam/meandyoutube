@@ -29,13 +29,14 @@ function loadYT() {
  *  - drift / buffering lag  -> polling nudges the player back to the group's position
  * `ignoreUntil` stops the events caused by our own seekTo/playVideo calls being mistaken for the user.
  */
-export default function SyncedPlayer({ videoId, initial, socket, clockRef, apiRef, onRemote }) {
+export default function SyncedPlayer({ videoId, initial, socket, clockRef, apiRef, onRemote, onLocal }) {
   const hostRef = useRef(null);
   const onRemoteRef = useRef(onRemote);
+  const onLocalRef = useRef(onLocal);
   const [needsTap, setNeedsTap] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => { onRemoteRef.current = onRemote; });
+  useEffect(() => { onRemoteRef.current = onRemote; onLocalRef.current = onLocal; });
 
   useEffect(() => {
     let disposed = false;
@@ -50,8 +51,10 @@ export default function SyncedPlayer({ videoId, initial, socket, clockRef, apiRe
     const position = () => (shared.playing ? shared.time + (serverNow() - shared.at) / 1000 : shared.time);
 
     const emit = (playing, time) => {
+      const action = playing !== shared.playing ? (playing ? "play" : "pause") : "seek";
       shared.playing = playing; shared.time = time; shared.at = serverNow();
       socket.emit("player:update", { playing, time });
+      onLocalRef.current?.({ action, time });
     };
 
     // If the browser refuses to autoplay, show a "tap to join" overlay.
