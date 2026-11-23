@@ -45,8 +45,9 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `package.json`
 - **Writes:** `package.json`
 - **Acceptance:** `dependencies` includes `hls.js` (latest stable); `npm install` exits 0 (lockfile updated as a side effect).
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Added `hls.js@^1.7.4` to `dependencies` via `npm install hls.js`; `package-lock.json` updated as the allowed side effect.
+  `npm ls hls.js` resolves `hls.js@1.7.4`.
 
 ## Step 3 — Add `.env.example` (spec §6.2)
 - **Goal:** Document the server env vars with safe defaults and no real values.
