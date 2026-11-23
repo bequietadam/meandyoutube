@@ -97,8 +97,11 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** spec §6.4 (attachment)
 - **Writes:** `lib/plex.js`
 - **Acceptance:** `node --check lib/plex.js` passes; with no `PLEX_*` env: importing does not crash, `isConfigured()` is `false`, `getItem` throws the typed "not configured" error.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Created `lib/plex.js`: env read at call time; `isConfigured`, `getItem` (episode → "Show: Episode"; typed
+  PLEX_NOT_CONFIGURED/PLEX_NOT_FOUND/PLEX_NOT_PLAYABLE errors), `search` (movies+episodes, capped at 8), `transcodeUrl`
+  with the verified `directStream=0` shape, `fetchUpstream` (30 s), best-effort `stopTranscode`/`pingTranscode`.
+  Live smoke: `getItem("13526")` → Final Prayer 5559 s; 404 → typed not-found; `search("fear")` includes Fear Street.
 
 ## Step 7 — `lib/segment-cache.js` (spec §6.5)
 - **Goal:** New byte-budgeted cache: insertion-ordered, evicts oldest first over `CACHE_MB`; key `${room}:${epoch}:${upstreamPathWithoutToken}`; `getOrFetch(key, fetcher)` with in-flight de-dup (failed fetches are not cached and clear the in-flight entry); `clear(room)`.
