@@ -108,8 +108,11 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** spec §6.5 (attachment)
 - **Writes:** `lib/segment-cache.js`
 - **Acceptance:** `node --check` passes; `node -e` smoke test: two concurrent `getOrFetch` for the same key run the fetcher once; over budget the oldest key is evicted first.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Created `lib/segment-cache.js`: insertion-ordered `Map` cache, budget from `CACHE_MB` (default 256 MB) with optional
+  byte-override constructor arg; `getOrFetch` returns a Promise<Buffer>, de-dups in-flight fetches, never caches failures and
+  clears the in-flight entry on reject; evicts oldest first over budget; `clear(room)` drops `${room}:` keys; `stats()` reports
+  bytes/entries. `node --check` + smoke test (dedup, retry-after-failure, eviction order, per-room clear) all pass.
 
 ## Step 8 — `lib/stream-session.js`, Stage 1 part (spec §6.6)
 - **Goal:** One transcode session per room on `globalThis.__plexSessions`: lazy start on first `index.m3u8`; `getEntryPlaylist(code)` (fetch + rewrite); `getSubPlaylist`/`getSegment` (opaque id lookup; segments through the segment cache); line-by-line rewriting of every URI (non-`#` lines + `URI="…"` in `#EXT-X-MEDIA`/`#EXT-X-KEY`/`#EXT-X-MAP`) resolved against the playlist's own upstream URL, origin-checked, registered in `ids`, replaced with `/plex/<room>/<epoch>/pl?id=N` or `/seg?id=N`, all other lines preserved; `stopRoom(code)` (stopTranscode + clear cache + delete; safe no-op for YouTube/unknown); `touch(code)`; keep-alive pings every ~10 s while active; **no idle-stop while the room has users** (stop only on room deletion, per Assumption 4).
