@@ -123,6 +123,9 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Summary:** Created `lib/stream-session.js`: sessions on `globalThis.__plexSessions`, lazy start on first `getEntryPlaylist`,
   line-by-line URI rewrite (origin-checked, token-stripped, opaque `pl`/`seg` ids), segments via one shared `SegmentCache`,
   `touch`/`stopRoom` (safe no-op). `node --check` + live smoke (entry → sub → segment >1 MB, stopRoom leaves no session) pass.
+  Fix: module-level keep-alive pinger on `globalThis.__plexKeepAlive` — a 10 s `setInterval` that best-effort pings every
+  active session via `plex.pingTranscode` while it exists, so an idle room's transcode survives Plex's ~15–30 s auto-kill
+  (Stage 1 has no recovery path: no idle-stop, epoch stays 0); `stopRoom` still owns deletion.
 
 ## Step 9 — `lib/plex-http.js` (spec §6.7)
 - **Goal:** New synchronous `handlePlexRequest(req, res)` (returns true for `/plex/*`, does async work inside, `.catch` → 502 if headers not sent): `GET /plex/search?q=` (header `x-host-password`; 401 bad password, 503 unconfigured, `no-store`); `GET /plex/<room>/<epoch>/index.m3u8|pl?id=|seg?id=` with checks in order: room exists and is Plex (404), epoch equals current (else 410), id exists (404); playlists `application/vnd.apple.mpegurl` + `no-store`; segments use the upstream type + `public, max-age=60`; `nosniff`; strict validation (`room` `^[a-z0-9-]+$`, id digits); aborts the upstream fetch if the client disconnects.
