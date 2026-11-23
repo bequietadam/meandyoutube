@@ -87,8 +87,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `lib/youtube.js` (style reference, 28 lines)
 - **Writes:** `lib/plex-parse.js`
 - **Acceptance:** `node --check lib/plex-parse.js` passes; `node -e` smoke test: `"12345"` → `"12345"`; `https://app.plex.tv/desktop/#!/server/abc/details?key=%2Flibrary%2Fmetadata%2F12345` → `"12345"`; `/library/metadata/12345` → `"12345"`; `"https://youtu.be/dQw4w9WgXcQ"` → `null`.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Created `lib/plex-parse.js`: `parsePlexItem` returns the numeric id as a string for a bare number,
+  a URL-encoded Plex Web link (`decodeURIComponent`, fragment-safe), or a `/library/metadata/<id>` path; trims
+  whitespace and returns `null` for everything else (non-strings, empty, other URLs). `node --check` + all 7 smoke cases pass.
 
 ## Step 6 — `lib/plex.js` (spec §6.4)
 - **Goal:** New server-only Plex API client: env read at call time; `isConfigured()`; `getItem(id)` (episode → `"Show: Episode"` title; typed errors for not-found/unplayable); `search(q)` (movies+episodes, capped); `transcodeUrl({id, session, offset})`; `fetchUpstream(url)`; `stopTranscode`/`pingTranscode` (best-effort, never throw); every request carries `X-Plex-Token`, fixed `X-Plex-Client-Identifier`/`X-Plex-Product`, `Accept: application/json` where JSON is wanted, `AbortSignal.timeout(10s)` (longer for transcode start).
