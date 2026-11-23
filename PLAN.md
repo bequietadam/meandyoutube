@@ -1,54 +1,271 @@
-# PLAN: meandyoutube — show your own playback actions in the room log
+# PLAN: meandyoutube — Plex shared streaming
 
-> Model budget: ~3 steps. Each step touches at most 1–2 files and 1 logical unit
-> (one function, one component, one test file).
-> Context rule: each step may read **only** the files listed under "Reads".
-> **No `git commit` in steps 1–2.** The single commit (branch `feat/room-page-cc`)
-> happens in step 3 only.
+> Model budget: ~28 steps. Each step touches at most 1 file (plus the PLAN.md status update)
+> and 1 logical unit (one module, one handler, one component).
+> Context rule: each step may read **only** the files listed under "Reads" (≤2 files, ≤~300 lines
+> each) plus the cited spec section.
+> Spec: `PLEX_IMPLEMENTATION_SPEC.md` (delivered attachment, 424 lines) — cited as "spec §x".
+> Commit style: one commit per step on branch `feat/plex-cc`, message `step N: <title>`,
+> including that step's PLAN.md status update. `CONTEXT.md` is committed in step 28.
+> Stage 1 (steps 2–24) does not depend on the gate; Stage 2 (steps 25–27) runs only after
+> step 1 records GATE B.
 
-Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED`
+Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 
 ## Assumptions
-- Only ONE git commit — in step 3, on branch `feat/room-page-cc`. Steps 1–2 must NOT commit (user requirement: no per-step commits).
-- There is NO `HlsSyncedPlayer.jsx` in this project — the only player component is `components/SyncedPlayer.jsx`, so nothing is done for an HLS player (out of scope).
-- `emit` inside `SyncedPlayer` is only called for local actions (play/pause press, scrub, video end); remote updates flow through `apply()`, which never calls `emit` — so no false "You …" lines from remote echoes.
-- The server keeps echoing `player:state` to everyone EXCEPT the sender (no server change); the sender's own line comes from the new client-side `onLocal` callback.
-- The room log already renders `type: "event"` items as plain text lines (`.event`), so "You …" lines reuse the same item shape `{ type: "event", id: uid(), text }` as join/leave/remote lines — no new CSS or item type.
+- Gate: the blocking pre-flight checks (spec 3.1–3.3) are run by the user from OUTSIDE the home
+  network; step 1 records their results. GATE A (Plex serves far-ahead segments itself) → steps
+  25–27 are SKIPPED, `stream` stays `{epoch:0, offset:0}`, no `seekTo`/`stream:restart`, the player
+  keeps native controls. GATE B (Plex cannot) → Stage 2 is built exactly as spec §7 writes it.
+- Credentials: `PLEX_URL`, `PLEX_TOKEN`, `HOST_PASSWORD` live in a local `.env` (gitignored in step 4);
+  never in code, URLs, or logs. The server reads env at call time (not import); client code never sees them.
+- `components/HlsSyncedPlayer.jsx` is the delivered reference file, copied verbatim in step 17; Stage 1
+  never modifies it (only Stage 2 step 27, if it runs).
+- Stage 1 idle-stop policy (spec §6.6 simple branch): never idle-stop while the room has users; the
+  transcode stops only on room deletion (60 s timer). Idle-stop recovery is built only with Stage 2.
+- `npm install` in step 2 updates `package-lock.json` as a side effect (the ≤1-file rule covers the
+  file being edited).
 
-## Step 1 — Player: new `onLocal` prop in `components/SyncedPlayer.jsx`
-- **Goal:** Make the player report each local playback action (play/pause/seek) to the caller via a new `onLocal` prop.
-- **Reads:** `components/SyncedPlayer.jsx`
-- **Writes:** `components/SyncedPlayer.jsx`
-- **Acceptance:** The file shows: `onLocal` added to the props signature next to `onRemote`; `const onLocalRef = useRef(onLocal);` next to `onRemoteRef`; the existing effect becomes `useEffect(() => { onRemoteRef.current = onRemote; onLocalRef.current = onLocal; });`; and `emit` first computes `const action = playing !== shared.playing ? (playing ? "play" : "pause") : "seek";` BEFORE overwriting `shared`, then does the existing `shared` assignments + `socket.emit("player:update", { playing, time })`, then calls `onLocalRef.current?.({ action, time })`. No other changes.
-- **Status:** DONE
-- **Summary:** Added `onLocal` prop + `onLocalRef` to `SyncedPlayer`; effect now syncs both refs.
-  `emit` computes `action` ("play"/"pause"/"seek") BEFORE overwriting `shared`, then emits `player:update` and calls `onLocalRef.current?.({ action, time })`.
-  No other changes; no git commit (single commit reserved for step 3).
+## Preflight / gate (filled in by step 1)
+- GATE: —  (A = Plex serves far-ahead segments itself → skip Stage 2 | B = Plex cannot → build Stage 2)
+- 3.1 reachability/token: —
+- 3.2 playlist anatomy: —
+- 3.3 far-ahead segment: —
 
-## Step 2 — Room page: "You …" log lines in `app/[code]/page.jsx`
-- **Goal:** Log the local user's own play/pause/skip actions as "You …" event lines in the room log.
-- **Reads:** `app/[code]/page.jsx`
+## Step 1 — Record pre-flight results and gate decision (spec §3)
+- **Goal:** Record the user's external pre-flight results (3.1–3.3) in this plan and fix the gate before any Stage 2 step.
+- **Reads:** spec §3 (attachment), this file
+- **Writes:** `PLAN.md`
+- **Acceptance:** The "Preflight / gate" section above is filled in: 3.1 (HTTPS reachability, token validity, header vs query param), 3.2 (master vs media playlist, token in URLs?, advertised duration, segment format), the 3.3 result row, and an explicit `GATE: A` or `GATE: B`. No token value appears anywhere.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 2 — Add `hls.js` to `package.json` (spec §6.1)
+- **Goal:** Add `hls.js` as the only new dependency.
+- **Reads:** `package.json`
+- **Writes:** `package.json`
+- **Acceptance:** `dependencies` includes `hls.js` (latest stable); `npm install` exits 0 (lockfile updated as a side effect).
+- **Status:** TODO
+- **Summary:** —
+
+## Step 3 — Add `.env.example` (spec §6.2)
+- **Goal:** Document the server env vars with safe defaults and no real values.
+- **Reads:** spec §6.2 (attachment)
+- **Writes:** `.env.example`
+- **Acceptance:** File contains exactly: `PLEX_URL=https://your-plex-host:32400` (comment: no trailing slash, must be HTTPS), `PLEX_TOKEN=`, `HOST_PASSWORD=`, `MAX_BITRATE_KBPS=3000`, `CACHE_MB=256`, optional `MAX_RESOLUTION=1280x720`.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 4 — Gitignore `.env` (spec §5)
+- **Goal:** Ensure local Plex credentials are never committed.
+- **Reads:** `.gitignore`
+- **Writes:** `.gitignore`
+- **Acceptance:** `.gitignore` lists `.env`; `git status --ignored -- .env` shows it ignored; `git ls-files .env` is empty.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 5 — `lib/plex-parse.js` (spec §6.3)
+- **Goal:** New shared pure function `parsePlexItem(input)`: bare number, Plex Web link (URL-encoded `key`), or direct `/library/metadata/<id>` path → numeric id as string; anything else → `null`; trims whitespace; no imports.
+- **Reads:** `lib/youtube.js` (style reference, 28 lines)
+- **Writes:** `lib/plex-parse.js`
+- **Acceptance:** `node --check lib/plex-parse.js` passes; `node -e` smoke test: `"12345"` → `"12345"`; `https://app.plex.tv/desktop/#!/server/abc/details?key=%2Flibrary%2Fmetadata%2F12345` → `"12345"`; `/library/metadata/12345` → `"12345"`; `"https://youtu.be/dQw4w9WgXcQ"` → `null`.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 6 — `lib/plex.js` (spec §6.4)
+- **Goal:** New server-only Plex API client: env read at call time; `isConfigured()`; `getItem(id)` (episode → `"Show: Episode"` title; typed errors for not-found/unplayable); `search(q)` (movies+episodes, capped); `transcodeUrl({id, session, offset})`; `fetchUpstream(url)`; `stopTranscode`/`pingTranscode` (best-effort, never throw); every request carries `X-Plex-Token`, fixed `X-Plex-Client-Identifier`/`X-Plex-Product`, `Accept: application/json` where JSON is wanted, `AbortSignal.timeout(10s)` (longer for transcode start).
+- **Reads:** spec §6.4 (attachment)
+- **Writes:** `lib/plex.js`
+- **Acceptance:** `node --check lib/plex.js` passes; with no `PLEX_*` env: importing does not crash, `isConfigured()` is `false`, `getItem` throws the typed "not configured" error.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 7 — `lib/segment-cache.js` (spec §6.5)
+- **Goal:** New byte-budgeted cache: insertion-ordered, evicts oldest first over `CACHE_MB`; key `${room}:${epoch}:${upstreamPathWithoutToken}`; `getOrFetch(key, fetcher)` with in-flight de-dup (failed fetches are not cached and clear the in-flight entry); `clear(room)`.
+- **Reads:** spec §6.5 (attachment)
+- **Writes:** `lib/segment-cache.js`
+- **Acceptance:** `node --check` passes; `node -e` smoke test: two concurrent `getOrFetch` for the same key run the fetcher once; over budget the oldest key is evicted first.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 8 — `lib/stream-session.js`, Stage 1 part (spec §6.6)
+- **Goal:** One transcode session per room on `globalThis.__plexSessions`: lazy start on first `index.m3u8`; `getEntryPlaylist(code)` (fetch + rewrite); `getSubPlaylist`/`getSegment` (opaque id lookup; segments through the segment cache); line-by-line rewriting of every URI (non-`#` lines + `URI="…"` in `#EXT-X-MEDIA`/`#EXT-X-KEY`/`#EXT-X-MAP`) resolved against the playlist's own upstream URL, origin-checked, registered in `ids`, replaced with `/plex/<room>/<epoch>/pl?id=N` or `/seg?id=N`, all other lines preserved; `stopRoom(code)` (stopTranscode + clear cache + delete; safe no-op for YouTube/unknown); `touch(code)`; keep-alive pings every ~10 s while active; **no idle-stop while the room has users** (stop only on room deletion, per Assumption 4).
+- **Reads:** spec §6.6 (attachment)
+- **Writes:** `lib/stream-session.js`
+- **Acceptance:** `node --check` passes; `node -e` test: a sample master + media playlist is rewritten so every URI becomes `/plex/<room>/<epoch>/pl|seg?id=N` (sequential ids) with all other tags/lines preserved in order; `stopRoom` on an unknown code does not throw.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 9 — `lib/plex-http.js` (spec §6.7)
+- **Goal:** New synchronous `handlePlexRequest(req, res)` (returns true for `/plex/*`, does async work inside, `.catch` → 502 if headers not sent): `GET /plex/search?q=` (header `x-host-password`; 401 bad password, 503 unconfigured, `no-store`); `GET /plex/<room>/<epoch>/index.m3u8|pl?id=|seg?id=` with checks in order: room exists and is Plex (404), epoch equals current (else 410), id exists (404); playlists `application/vnd.apple.mpegurl` + `no-store`; segments use the upstream type + `public, max-age=60`; `nosniff`; strict validation (`room` `^[a-z0-9-]+$`, id digits); aborts the upstream fetch if the client disconnects.
+- **Reads:** spec §6.7 (attachment)
+- **Writes:** `lib/plex-http.js`
+- **Acceptance:** `node --check` passes; `curl /plex/<room>/0/index.m3u8` for a non-Plex room → 404; non-numeric `id` → 400/404; a request never reaches an arbitrary upstream URL.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 10 — `server.js`: intercept `/plex/` (spec §6.8)
+- **Goal:** Serve `/plex/*` from `handlePlexRequest` before Next.
+- **Reads:** `server.js` (30 lines)
+- **Writes:** `server.js`
+- **Acceptance:** `node --check server.js` passes; the handler is `createServer((req, res) => { if (handlePlexRequest(req, res)) return; handle(req, res); })`; `npm run dev` boots and `/plex/…` requests are answered by the handler, not a Next page.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 11 — `lib/chat.js` (9a-1): imports + `buildVideo` helpers (spec §6.9)
+- **Goal:** Additive only: import `createHash`/`timingSafeEqual` + `./plex.js`, `./plex-parse.js`, `./stream-session.js`; add `safeEqualPassword(candidate)` (compare SHA-256 digests with `timingSafeEqual`; never log/echo) and async `buildVideo(source, hostPassword)` → `{ video, stream }` (youtube: `{kind:"youtube", id}` + `null`; plex: configured check, "Wrong host password.", `parsePlexItem`, `await getItem(id)`, `{kind:"plex", id, title, durationSec}` + `{epoch: 0, offset: 0}`; unknown kind → clean ack error).
+- **Reads:** `lib/chat.js` (181 lines), spec §6.9 (attachment)
+- **Writes:** `lib/chat.js`
+- **Acceptance:** `node --check` passes; the diff is additive (no existing handler changed); with no Plex env, `buildVideo({kind:"plex", …})` yields "Plex isn’t configured on this server."
+- **Status:** TODO
+- **Summary:** —
+
+## Step 12 — `lib/chat.js` (9a-2): `room:create` async (spec §6.9)
+- **Goal:** `room:create` accepts `{ name, color, source, hostPassword? }`, `await buildVideo(...)`, creates the room with `video: { …built, rev: 0, playing: false, time: 0, at: Date.now() }` and `stream: built.stream`, then `enter(...)`; on error → `reply(ack, { ok:false, error })` and no room is created.
+- **Reads:** `lib/chat.js` (after step 11), spec §6.9
+- **Writes:** `lib/chat.js`
+- **Acceptance:** `node --check` passes; with no Plex env a YouTube create still works; a Plex create with no env → `{ok:false, error:"Plex isn’t configured on this server."}`.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 13 — `lib/chat.js` (9a-3): `video:change` async (spec §6.9)
+- **Goal:** `video:change` keeps the user check + `sent` limit, `await buildVideo(source, hostPassword)`, re-checks room+user after the await; if the old video was Plex → `stopRoom(code)`; sets `room.video = { …built, rev: prev.rev+1, playing: false, time: 0, at: Date.now() }` and `room.stream` (epoch continues: old stream epoch + 1 if both Plex, else 0); emits `io.to(code).emit("video:changed", { video, stream, by: user.name })`.
+- **Reads:** `lib/chat.js` (after step 12), spec §6.9
+- **Writes:** `lib/chat.js`
+- **Acceptance:** `node --check` passes; YouTube→YouTube bumps `rev` by 1; Plex→YouTube stops the Plex session; the `video:changed` payload includes `stream` and `by`.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 14 — `lib/chat.js` (9a-4): `player:update` fields + `stream` in ack (spec §6.9)
+- **Goal:** `player:update` stops dropping fields: `room.video = { ...prev, playing: p.playing, time, at: now }`; clamps Plex `time` to `[0, durationSec]`; the join/create ack in `enter()` gains `stream: room.stream`.
+- **Reads:** `lib/chat.js` (after step 13)
+- **Writes:** `lib/chat.js`
+- **Acceptance:** `node --check` passes; a `player:update` on a Plex room preserves `kind`/`rev`/`title`/`durationSec`; the join ack includes `stream: null` (YouTube) / `{epoch, offset}` (Plex).
+- **Status:** TODO
+- **Summary:** —
+
+## Step 15 — `lib/chat.js` (9a-5): delete timer + protocol comment (spec §6.9)
+- **Goal:** The empty-room delete timer also calls `stopRoom(code)` when it deletes (not on the last leave, so a refresh does not kill the transcode); update the protocol header comment for the new payloads/events.
+- **Reads:** `lib/chat.js` (after step 14)
+- **Writes:** `lib/chat.js`
+- **Acceptance:** `node --check` passes; the timer callback is `if (room.users.size === 0 && rooms.get(code) === room) { rooms.delete(code); stopRoom(code); }`; the header comment lists `source`, `hostPassword?`, `stream`, and `stream:restart` (Stage 2).
+- **Status:** TODO
+- **Summary:** —
+
+## Step 16 — `lib/roomClient.js` (spec §6.10)
+- **Goal:** `createRoom(me, source, hostPassword)` and `changeVideo(source, hostPassword)` send the new payload shapes (replacing the old `video` field); `store.hostPassword` kept in memory only (set when a Plex create/change succeeds, cleared in `leaveRoom()`, never localStorage); the `video:changed` listener caches `video` + `stream` into `store.joined`; new `searchPlex(q)` → `GET /plex/search?q=` with the `x-host-password` header. (The Stage 2 `stream:restart` listener comes in step 26.)
+- **Reads:** `lib/roomClient.js` (130 lines)
+- **Writes:** `lib/roomClient.js`
+- **Acceptance:** No `localStorage` reference near `hostPassword`; the `changeVideo` payload is `{ source, hostPassword }`; the `video:changed` refresh stores both `video` and `stream`.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 17 — Copy `components/HlsSyncedPlayer.jsx` (spec §6.11)
+- **Goal:** Copy the delivered `HlsSyncedPlayer.jsx` verbatim into `components/` (props `{ room, initial, initialStream, socket, clockRef, apiRef, onRemote }`; `room` = the lowercase room code).
+- **Reads:** the delivered attachment file (copy source)
+- **Writes:** `components/HlsSyncedPlayer.jsx`
+- **Acceptance:** `diff` against the delivered file exits 0; the component lazily imports `hls.js` and builds source URL `/plex/<room>/<epoch>/index.m3u8`.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 18 — `components/SourcePicker.jsx` (spec §6.12)
+- **Goal:** New picker with props `{ onSubmit({ source, hostPassword }), busy, submitLabel, defaultHostPassword }`: YouTube/Plex toggle; YouTube mode = one link input (`parseVideoId`); Plex mode = host-password field + link/ID input (`parsePlexItem`) or a 300 ms-debounced search box (`searchPlex`, click selects); search errors (401, 503) shown inline.
+- **Reads:** `app/page.jsx` (70 lines, field markup), `lib/plex-parse.js`
+- **Writes:** `components/SourcePicker.jsx`
+- **Acceptance:** File is valid JSX (builds in step 24); the toggle renders both modes; YouTube validation via `parseVideoId`, Plex via `parsePlexItem` + `searchPlex`; `onSubmit` receives `{ source, hostPassword }`.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 19 — `app/page.jsx` lobby (spec §6.13)
+- **Goal:** Replace the YouTube input + Create button with `<SourcePicker>`; on submit `createRoom(me, source, hostPassword)` then `router.push(...)`; keep the join form, `leaveRoom()` on mount, and the `?room=` redirect; update the lede.
+- **Reads:** `app/page.jsx` (70 lines), `components/SourcePicker.jsx`
+- **Writes:** `app/page.jsx`
+- **Acceptance:** `parseVideoId` is no longer imported here (it lives in the picker); the create flow calls `createRoom(me, source, hostPassword)`; the join form is unchanged.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 20 — `app/[code]/page.jsx` (14a): room state + player render (spec §6.14)
+- **Goal:** Room state becomes `{ code, you, video, stream }` (`applyJoined` and `onVideoChanged` update both); render by `video.kind`, keyed on `${video.id}:${video.rev}`: `HlsSyncedPlayer` for plex (`room={room.code}`, `initial={v}`, `initialStream={room.stream}`), `SyncedPlayer` for youtube; `store.onRejoined` calls `playerApiRef.current?.applyState(res.video, res.stream)`.
+- **Reads:** `app/[code]/page.jsx` (267 lines)
 - **Writes:** `app/[code]/page.jsx`
-- **Acceptance:** The page shows: `const describe = (action, time) => action === "play" ? `played at ${fmt(time)}` : action === "pause" ? `paused at ${fmt(time)}` : `skipped to ${fmt(time)}`;`; `const addEvent = (text) => setItems((prev) => [...prev, { type: "event", id: uid(), text }]);`; `onRemote` rewritten as `(s) => { if (!s.by) return; addEvent(`${s.by} ${describe(s.action, s.time)}`); }`; new `const onLocal = ({ action, time }) => addEvent(`You ${describe(action, time)}`);`; and `onLocal={onLocal}` added to the `<SyncedPlayer>` element with all other props unchanged.
-- **Status:** DONE
-- **Summary:** Added `describe`/`addEvent` helpers; `onRemote` now uses them, and new `onLocal`
-  logs "You played/paused/skipped …" lines as `type: "event"` items.
-  `onLocal={onLocal}` wired to `<SyncedPlayer>`; no other changes; no git commit.
+- **Acceptance:** No `room.videoId`/`room.initial` references remain; both player elements are keyed `${v.id}:${v.rev}`; `HlsSyncedPlayer` receives `room={room.code}` (lowercase).
+- **Status:** TODO
+- **Summary:** —
 
-## Step 3 — Verify and single final commit
-- **Goal:** Verify the change set and make exactly one git commit on branch `feat/room-page-cc`.
+## Step 21 — `app/[code]/page.jsx` (14b): change form + title (spec §6.14)
+- **Goal:** Replace the top bar's inline change-video input with `<SourcePicker>` (`submitVideo` → `changeVideo(source, hostPassword)`); show `room.video.title` next to the room code for Plex rooms; log line "X changed the video" (optionally with the title).
+- **Reads:** `app/[code]/page.jsx` (after step 20)
+- **Writes:** `app/[code]/page.jsx`
+- **Acceptance:** The change form is a `SourcePicker` with `submitLabel="Switch"`; the top bar shows the Plex title; `changeVideo` is called with `(source, hostPassword)`.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 22 — `app/globals.css` (spec §6.15)
+- **Goal:** Add `.host video { width:100%; height:100%; background:#000; }` and `.stage-loading { position:absolute; inset:0; display:grid; place-items:center; background:rgb(0 0 0/.55); color:#fff; pointer-events:none; }`; `.stage` is already `position:relative` (verify only); add styles for the source toggle, host-password field, and search-results list matching the existing field/card look.
+- **Reads:** `app/globals.css` (65 lines)
+- **Writes:** `app/globals.css`
+- **Acceptance:** Both spec rules are present; `.stage{position:relative}` is intact; the classes used by `SourcePicker` are styled.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 23 — `README.md` (spec §6.16)
+- **Goal:** Rewrite the README: Render setup (always-on, exactly one instance), env var table, Plex reachability/token notes (3.1), bandwidth + memory arithmetic (3.4, 6.5: 256 MB ≈ 6 min at 3 Mbps; ~1.35 GB per viewer-hour at 3 Mbps), and the known limits of spec §9.
+- **Reads:** `README.md` (45 lines)
+- **Writes:** `README.md`
+- **Acceptance:** README has an env table (all 6 vars), the bandwidth/memory arithmetic, the single-instance rule, and the §9 limits list; no token values.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 24 — Verify Stage 1: build + acceptance checklist (spec §10)
+- **Goal:** Verify the Stage 1 build and run the Stage 1 acceptance checklist.
 - **Reads:** —
-- **Writes:** — (git commit of the steps 1–2 changes; no new files)
-- **Acceptance:** `npm run build` exits 0 (both edited files are JSX, so `node --check` is not applicable — the build is the syntax gate). Exactly one new commit exists on `feat/room-page-cc` covering `components/SyncedPlayer.jsx` and `app/[code]/page.jsx` (plus `PLAN.md`/`CONTEXT.md` if updated); no commits were made during steps 1–2.
-- **Status:** DONE
-- **Summary:** `npm run build` exited 0; verified the tree held exactly the steps 1–2 changes (plus PLAN.md).
-  Made the single commit on `feat/room-page-cc` covering `components/SyncedPlayer.jsx`, `app/[code]/page.jsx`, and `PLAN.md`.
-  No commits in steps 1–2; `CONTEXT.md` (living session-bridge doc) left uncommitted by design.
+- **Writes:** `PLAN.md` (statuses)
+- **Acceptance:** `npm run build` exits 0; checklist: (1) with no Plex env, YouTube behaves exactly as before and Plex attempts show a clear error; (2) wrong host password rejected for create/change/search, right one works, never in logs; (3) Plex room from bare ID / link / search shows the title; (4) two browsers sync play/pause with chat log lines; (5) a mid-playback join lands at the right position; (6) server logs show ONE upstream request per segment regardless of viewer count; (7) refresh as the only user → same room, same position, transcode not restarted; (8) Plex↔YouTube switching works, old transcode stopped, no leaked timers; (9) everyone leaves → after 60 s room deleted + transcode stopped; (10) no `X-Plex-Token` in browser traffic, playlists, or console; (11) manipulated `/plex/` requests → 404/400/410, never arbitrary fetches.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 25 — Stage 2: `lib/stream-session.js` 6b — **conditional: GATE B** (spec §7)
+- **Goal:** Add `availableUntil` (offset + sum of listed segment durations from the latest media playlist); `seekTo(code, seconds)` → `{restarted, epoch, offset}` (no restart if `offset ≤ t ≤ availableUntil − 10 s`; otherwise stop the old session, start one at `floor(t)`, `epoch+1`, clear the room's segment cache, invalidate the id map → old epochs 410); collapse concurrent seeks (one in-flight restart per room, `pendingTarget` last-wins); ~2 s per-room cooldown; `setRestartNotifier(fn)`; idle-stop recovery (restart at the room's current position via the notifier, bump epoch, notify, answer the in-flight request with 410).
+- **Conditional:** runs only if step 1 recorded GATE B; otherwise mark SKIPPED.
+- **Reads:** `lib/stream-session.js` (after step 8), spec §7 (attachment)
+- **Writes:** `lib/stream-session.js`
+- **Acceptance:** `node --check` passes; a seek inside the window → `{restarted:false}`; a far seek → `restarted:true`, epoch+1, room cache cleared; ten rapid seeks → at most two restarts, final target wins.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 26 — Stage 2: `lib/chat.js` 9b — **conditional: GATE B** (spec §7)
+- **Goal:** In `player:update`, when the video is Plex and `action === "seek"`: update `room.video` before any await; `await seekTo(code, time)`; re-check room+user; if restarted → `room.stream = {epoch, offset}` + two emits of `stream:restart` (`socket.to(code)` with `state: {…state, action:"seek", by: user.name}`, `socket.emit` to the sender without `by`), and NO `player:state` for that seek; if not restarted → `player:state` as today; register the restart notifier (set `room.stream`, update the position, broadcast `stream:restart` with no `by`); clamp seek targets to `[0, durationSec]`.
+- **Conditional:** runs only if step 1 recorded GATE B; otherwise mark SKIPPED.
+- **Reads:** `lib/chat.js` (after step 15), spec §7 (attachment)
+- **Writes:** `lib/chat.js`
+- **Acceptance:** `node --check` passes; a seek inside the window emits only `player:state`; a far seek emits `stream:restart` to all (others with `by`) and no `player:state` for that seek.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 27 — Stage 2: `HlsSyncedPlayer.jsx` custom control bar — **conditional: GATE B** (spec §8)
+- **Goal:** Replace the native controls with a custom bar: play/pause through the same guarded paths (events still emit), a range slider over `0..durationSec` in movie time with elapsed/total labels (updated from `position()` while not dragging), on release `emit(shared.playing, t)` (+ immediate local `apply()` if `t` is inside the current window, else show Loading and wait for `stream:restart`), volume/mute, fullscreen on `.stage`, keep the 0.75 s dedupe.
+- **Conditional:** runs only if step 1 recorded GATE B; otherwise mark SKIPPED.
+- **Reads:** `components/HlsSyncedPlayer.jsx` (after step 17), spec §8 (attachment)
+- **Writes:** `components/HlsSyncedPlayer.jsx`
+- **Acceptance:** `video.controls` is removed; the slider spans the whole movie before and after restarts; a release outside the window shows Loading and lands at the target after `stream:restart`.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 28 — Final verification + closeout (spec §10)
+- **Goal:** Final build and closeout: `npm run build` exits 0; run the Stage 2 acceptance checklist if GATE B (seek in-window instant; far seek → all clients Loading → same position, "X skipped to …" in chat; ten rapid seeks → ≤2 restarts; stale epoch gets 410 → recovers without refresh; idle stop → recovery; scrub bar spans the whole movie), else confirm the GATE A branch (offset stays 0, no `seekTo`/`stream:restart`, native controls).
+- **Reads:** —
+- **Writes:** `PLAN.md` (final statuses), `CONTEXT.md` (Plex decisions, committed here)
+- **Acceptance:** Build exits 0; the applicable checklist is complete; every step is DONE (or 25–27 SKIPPED under GATE A); the git log on `feat/plex-cc` shows one `step N: <title>` commit per step.
+- **Status:** TODO
+- **Summary:** —
 
 ## Cross-step notes
-- Steps 1–2 must NOT commit; the single final commit happens in step 3 on branch `feat/room-page-cc` (user requirement).
-- The action must be derived BEFORE `shared` is overwritten in `emit`: `playing !== shared.playing` distinguishes play/pause from seek; overwriting first would log every action as "seek".
-- `apply()` (the remote path) does NOT call `emit`, so a remote `player:state` message produces only the "Name …" line via `onRemote`, never a "You …" line.
-- `emit` is called only for local actions — play/pause press (`onStateChange`), scrub (poll jump > 1.2s), video end — so each local action yields exactly one "You …" line.
-- No server change: `player:state` is still echoed to everyone except the sender; `lib/chat.js` is untouched.
-- No `HlsSyncedPlayer.jsx` exists in this project; there is nothing to do there (out of scope).
+- GATE A = Plex serves far-ahead segments itself (spec 3.3 row 1) → skip Stage 2: no `seekTo`/`stream:restart`, `epoch` stays 0, native controls. GATE B = build Stage 2 exactly as spec §7 writes it.
+- `epoch` starts at 0 and only increases; it continues across `video:change` (Plex→Plex: old epoch + 1) and never resets within a room's lifetime.
+- `rev` starts at 0, +1 on every `video:change`; the player key is `${video.id}:${video.rev}` (replaces the old `key={videoId}`).
+- `room.stream` is `{epoch, offset}` for Plex, `null` for YouTube; the join/create ack and `video:changed` both carry it.
+- `stopRoom(code)` must be a no-op for YouTube rooms and unknown codes (it is called from the 60 s delete timer and from `video:change`).
+- `player:update` must spread `room.video` (`{...prev, …}`) — the old rebuild dropped `kind`/`rev`/`title`/`durationSec`.
+- 410 contract: a request with a stale epoch gets 410 Gone; the player stops retrying and waits up to 8 s for `stream:restart` (Stage 2).
+- Token hygiene: `X-Plex-Token` is header-only on upstream requests, stripped from rewritten playlists, redacted in all logs; rewritten URLs are opaque ids only (no open proxy).
+- Async handlers (`room:create`, `video:change`, Stage 2 seeks) re-check that the room exists and the socket's user is still in it after every await.
