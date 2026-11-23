@@ -142,8 +142,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `server.js` (30 lines)
 - **Writes:** `server.js`
 - **Acceptance:** `node --check server.js` passes; the handler is `createServer((req, res) => { if (handlePlexRequest(req, res)) return; handle(req, res); })`; `npm run dev` boots and `/plex/…` requests are answered by the handler, not a Next page.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Added `import { handlePlexRequest } from "./lib/plex-http.js"` and changed the `createServer` handler to
+  `if (handlePlexRequest(req, res)) return; handle(req, res);`. Live smoke: `/plex/search?q=x` → 401, `/` → 200,
+  `/plex/nope/0/index.m3u8` → 404.
 
 ## Step 11 — `lib/chat.js` (9a-1): imports + `buildVideo` helpers (spec §6.9)
 - **Goal:** Additive only: import `createHash`/`timingSafeEqual` + `./plex.js`, `./plex-parse.js`, `./stream-session.js`; add `safeEqualPassword(candidate)` (compare SHA-256 digests with `timingSafeEqual`; never log/echo) and async `buildVideo(source, hostPassword)` → `{ video, stream }` (youtube: `{kind:"youtube", id}` + `null`; plex: configured check, "Wrong host password.", `parsePlexItem`, `await getItem(id)`, `{kind:"plex", id, title, durationSec}` + `{epoch: 0, offset: 0}`; unknown kind → clean ack error).

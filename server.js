@@ -4,13 +4,17 @@ import { createServer } from "node:http";
 import next from "next";
 import { Server } from "socket.io";
 import { attachChat } from "./lib/chat.js";
+import { handlePlexRequest } from "./lib/plex-http.js";
 
 const dev = process.env.NODE_ENV !== "production";
 const listenHost = "0.0.0.0";
 const port = Number(process.env.PORT) || 3001;
 
 let handle;
-const httpServer = createServer((req, res) => handle(req, res));
+const httpServer = createServer((req, res) => {
+  if (handlePlexRequest(req, res)) return;
+  handle(req, res);
+});
 const app = next({ dev, hostname: "localhost", port, httpServer });
 handle = app.getRequestHandler();
 
