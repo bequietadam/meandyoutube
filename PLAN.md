@@ -132,8 +132,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** spec §6.7 (attachment)
 - **Writes:** `lib/plex-http.js`
 - **Acceptance:** `node --check` passes; `curl /plex/<room>/0/index.m3u8` for a non-Plex room → 404; non-numeric `id` → 400/404; a request never reaches an arbitrary upstream URL.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Created `lib/plex-http.js`: synchronous `handlePlexRequest` (true for `/plex/*`), search with SHA-256
+  digest password check (401/503), stream routes 404/410/400/404 with correct headers, `nosniff`, `.catch` → 502,
+  disconnect abort via `AbortController` (optional `signal` param on `plex.fetchUpstream`, joined via `AbortSignal.any`).
 
 ## Step 10 — `server.js`: intercept `/plex/` (spec §6.8)
 - **Goal:** Serve `/plex/*` from `handlePlexRequest` before Next.
