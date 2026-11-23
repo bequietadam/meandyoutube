@@ -68,8 +68,9 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** spec §6.2 (attachment)
 - **Writes:** `.env.example`
 - **Acceptance:** File contains exactly: `PLEX_URL=https://your-plex-host:32400` (comment: no trailing slash, must be HTTPS), `PLEX_TOKEN=`, `HOST_PASSWORD=`, `MAX_BITRATE_KBPS=3000`, `CACHE_MB=256`, optional `MAX_RESOLUTION=1280x720`.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Created `.env.example` with the six vars from spec §6.2 (safe defaults, no real values); committed as
+  `step 3: add .env.example`. Local `.env` left untracked and absent from git status.
 
 ## Step 4 — Gitignore `.env` (spec §5)
 - **Goal:** Ensure local Plex credentials are never committed.
