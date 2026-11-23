@@ -77,8 +77,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `.gitignore`
 - **Writes:** `.gitignore`
 - **Acceptance:** `.gitignore` lists `.env`; `git status --ignored -- .env` shows it ignored; `git ls-files .env` is empty.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Verified `.gitignore` ends with `# local plex credentials (never commit)` + `.env` (line 37); `git check-ignore -v .env`
+  matches that rule and `git status` shows no `.env` entry. Committed `.gitignore` only as `step 4: gitignore .env`
+  (HANDOFF.md left uncommitted).
 
 ## Step 5 — `lib/plex-parse.js` (spec §6.3)
 - **Goal:** New shared pure function `parsePlexItem(input)`: bare number, Plex Web link (URL-encoded `key`), or direct `/library/metadata/<id>` path → numeric id as string; anything else → `null`; trims whitespace; no imports.
