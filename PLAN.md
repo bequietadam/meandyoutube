@@ -27,18 +27,32 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
   file being edited).
 
 ## Preflight / gate (filled in by step 1)
-- GATE: —  (A = Plex serves far-ahead segments itself → skip Stage 2 | B = Plex cannot → build Stage 2)
-- 3.1 reachability/token: —
-- 3.2 playlist anatomy: —
-- 3.3 far-ahead segment: —
+- GATE: A  (A = Plex serves far-ahead segments itself → skip Stage 2 | B = Plex cannot → build Stage 2)
+- Run: 2026-11-23, Plex 1.43.5.11079, via the public plex.direct relay — the exact URL the deployed app will use.
+- 3.1 reachability/token: relay reachable over HTTPS; token works as `X-Plex-Token` header for metadata and transcode.
+  `/status/health` is 404 on this version — use `/ping` for health checks. Token validity NOT verifiable via API —
+  user must confirm it is a long-lived account token, not a transient one (≤48 h).
+- 3.2 playlist anatomy: `start.m3u8` is a MASTER playlist (single 720p variant, relative `session/<id>/base/index.m3u8`).
+  Media playlist is a FULL VOD playlist (`#EXT-X-ENDLIST`), `.ts` segments (8 s one title, 5 s another), relative names,
+  NO token anywhere in playlists. `offset=1800` → `#EXT-X-START:TIME-OFFSET=1800`, first segment at movie position 1800 s.
+  `ping` → 200; `stop` → 200 live / 404 dead (best-effort, never throw).
+- 3.3 far-ahead segment: t≈3600 s and t≈5000 s, plus backward t≈50 s, all served in <1 s → Plex seeks itself behind the
+  full playlist → GATE A: SKIP Stage 2. `stream` stays `{epoch:0, offset:0}`; no `seekTo`/`stream:restart`; native controls
+  (full VOD playlist makes the native bar span the whole movie).
+- REQUIRED for `lib/plex.js` (step 6): `directStream=1` is BROKEN on this server (segment requests 404, no transcode
+  session created) — the transcode start URL must use `directStream=0` (full transcode). Identity
+  `X-Plex-Client-Identifier=meandyoutube` + `X-Plex-Product=meandyoutube` + `X-Plex-Platform=Web` works; a UUID
+  identifier with `X-Plex-Product: Plex for Web` gets 400 — keep the simple string identity.
 
 ## Step 1 — Record pre-flight results and gate decision (spec §3)
 - **Goal:** Record the user's external pre-flight results (3.1–3.3) in this plan and fix the gate before any Stage 2 step.
 - **Reads:** spec §3 (attachment), this file
 - **Writes:** `PLAN.md`
 - **Acceptance:** The "Preflight / gate" section above is filled in: 3.1 (HTTPS reachability, token validity, header vs query param), 3.2 (master vs media playlist, token in URLs?, advertised duration, segment format), the 3.3 result row, and an explicit `GATE: A` or `GATE: B`. No token value appears anywhere.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Pre-flight (2026-11-23, Plex 1.43.5.11079, via the public plex.direct relay) recorded in the block above:
+  relay reachable, token works as `X-Plex-Token` header, master + full-VOD media playlists, far-ahead segments served in <1 s.
+  GATE A: Stage 2 (steps 25–27) SKIPPED; step 6 must use `directStream=0` and the simple `meandyoutube` client identity.
 
 ## Step 2 — Add `hls.js` to `package.json` (spec §6.1)
 - **Goal:** Add `hls.js` as the only new dependency.
@@ -231,8 +245,8 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `lib/stream-session.js` (after step 8), spec §7 (attachment)
 - **Writes:** `lib/stream-session.js`
 - **Acceptance:** `node --check` passes; a seek inside the window → `{restarted:false}`; a far seek → `restarted:true`, epoch+1, room cache cleared; ten rapid seeks → at most two restarts, final target wins.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** SKIPPED
+- **Summary:** Skipped: GATE A — Plex serves far-ahead segments itself.
 
 ## Step 26 — Stage 2: `lib/chat.js` 9b — **conditional: GATE B** (spec §7)
 - **Goal:** In `player:update`, when the video is Plex and `action === "seek"`: update `room.video` before any await; `await seekTo(code, time)`; re-check room+user; if restarted → `room.stream = {epoch, offset}` + two emits of `stream:restart` (`socket.to(code)` with `state: {…state, action:"seek", by: user.name}`, `socket.emit` to the sender without `by`), and NO `player:state` for that seek; if not restarted → `player:state` as today; register the restart notifier (set `room.stream`, update the position, broadcast `stream:restart` with no `by`); clamp seek targets to `[0, durationSec]`.
@@ -240,8 +254,8 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `lib/chat.js` (after step 15), spec §7 (attachment)
 - **Writes:** `lib/chat.js`
 - **Acceptance:** `node --check` passes; a seek inside the window emits only `player:state`; a far seek emits `stream:restart` to all (others with `by`) and no `player:state` for that seek.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** SKIPPED
+- **Summary:** Skipped: GATE A — Plex serves far-ahead segments itself.
 
 ## Step 27 — Stage 2: `HlsSyncedPlayer.jsx` custom control bar — **conditional: GATE B** (spec §8)
 - **Goal:** Replace the native controls with a custom bar: play/pause through the same guarded paths (events still emit), a range slider over `0..durationSec` in movie time with elapsed/total labels (updated from `position()` while not dragging), on release `emit(shared.playing, t)` (+ immediate local `apply()` if `t` is inside the current window, else show Loading and wait for `stream:restart`), volume/mute, fullscreen on `.stage`, keep the 0.75 s dedupe.
@@ -249,8 +263,8 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `components/HlsSyncedPlayer.jsx` (after step 17), spec §8 (attachment)
 - **Writes:** `components/HlsSyncedPlayer.jsx`
 - **Acceptance:** `video.controls` is removed; the slider spans the whole movie before and after restarts; a release outside the window shows Loading and lands at the target after `stream:restart`.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** SKIPPED
+- **Summary:** Skipped: GATE A — Plex serves far-ahead segments itself.
 
 ## Step 28 — Final verification + closeout (spec §10)
 - **Goal:** Final build and closeout: `npm run build` exits 0; run the Stage 2 acceptance checklist if GATE B (seek in-window instant; far seek → all clients Loading → same position, "X skipped to …" in chat; ten rapid seeks → ≤2 restarts; stale epoch gets 410 → recovers without refresh; idle stop → recovery; scrub bar spans the whole movie), else confirm the GATE A branch (offset stays 0, no `seekTo`/`stream:restart`, native controls).
