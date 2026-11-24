@@ -236,8 +236,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `app/page.jsx` (70 lines), `components/SourcePicker.jsx`
 - **Writes:** `app/page.jsx`
 - **Acceptance:** `parseVideoId` is no longer imported here (it lives in the picker); the create flow calls `createRoom(me, source, hostPassword)`; the join form is unchanged.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Lobby now renders `<SourcePicker onSubmit={create} busy>`; `create` calls `createRoom(me, source, hostPassword)`
+  then `router.push(\/<room>)`. `parseVideoId` import removed; join form, `leaveRoom()` on mount, and the `?room=` redirect
+  are unchanged; lede updated to "Pick a YouTube link or a Plex title…".
 
 ## Step 20 — `app/[code]/page.jsx` (14a): room state + player render (spec §6.14)
 - **Goal:** Room state becomes `{ code, you, video, stream }` (`applyJoined` and `onVideoChanged` update both); render by `video.kind`, keyed on `${video.id}:${video.rev}`: `HlsSyncedPlayer` for plex (`room={room.code}`, `initial={v}`, `initialStream={room.stream}`), `SyncedPlayer` for youtube; `store.onRejoined` calls `playerApiRef.current?.applyState(res.video, res.stream)`.
