@@ -162,8 +162,12 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `lib/chat.js` (after step 11), spec §6.9
 - **Writes:** `lib/chat.js`
 - **Acceptance:** `node --check` passes; with no Plex env a YouTube create still works; a Plex create with no env → `{ok:false, error:"Plex isn’t configured on this server."}`.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** `room:create` is now async: `await buildVideo(p.source, p.hostPassword)`, then the room is created with
+  `video: { …built.video, rev: 0, playing: false, time: 0, at: Date.now() }` and `stream: built.stream`, then `enter(...)`;
+  on throw → `reply(ack, {ok:false, error})` and no room is created. `node --check` passes; mock-socket scratch test:
+  YouTube create works with no Plex env (ack video has `kind`/`rev:0`, room `stream: null`); Plex create with no env →
+  `{ok:false, error:"Plex isn't configured on this server."}`; unknown kind → clean error, no room. `enter()` untouched (step 14 adds `stream` to its ack).
 
 ## Step 13 — `lib/chat.js` (9a-3): `video:change` async (spec §6.9)
 - **Goal:** `video:change` keeps the user check + `sent` limit, `await buildVideo(source, hostPassword)`, re-checks room+user after the await; if the old video was Plex → `stopRoom(code)`; sets `room.video = { …built, rev: prev.rev+1, playing: false, time: 0, at: Date.now() }` and `room.stream` (epoch continues: old stream epoch + 1 if both Plex, else 0); emits `io.to(code).emit("video:changed", { video, stream, by: user.name })`.
