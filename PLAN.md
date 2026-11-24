@@ -174,8 +174,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `lib/chat.js` (after step 12), spec §6.9
 - **Writes:** `lib/chat.js`
 - **Acceptance:** `node --check` passes; YouTube→YouTube bumps `rev` by 1; Plex→YouTube stops the Plex session; the `video:changed` payload includes `stream` and `by`.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** `video:change` is now async: keeps the user check + `sent` limit, captures `prev`/`prevStream` before `await buildVideo(p.source, p.hostPassword)`,
+  re-checks room+user after the await, calls `stopRoom(code)` when the old video was Plex, sets `room.video = { ...built.video, rev: prev.rev+1, playing:false, time:0, at:now }`
+  and `room.stream` (old epoch+1 only when both old and new are Plex, else `built.stream`), emits `video:changed {video, stream, by}`. All 16 mock-socket checks pass.
 
 ## Step 14 — `lib/chat.js` (9a-4): `player:update` fields + `stream` in ack (spec §6.9)
 - **Goal:** `player:update` stops dropping fields: `room.video = { ...prev, playing: p.playing, time, at: now }`; clamps Plex `time` to `[0, durationSec]`; the join/create ack in `enter()` gains `stream: room.stream`.
