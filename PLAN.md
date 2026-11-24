@@ -152,8 +152,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `lib/chat.js` (181 lines), spec §6.9 (attachment)
 - **Writes:** `lib/chat.js`
 - **Acceptance:** `node --check` passes; the diff is additive (no existing handler changed); with no Plex env, `buildVideo({kind:"plex", …})` yields "Plex isn’t configured on this server."
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Added `createHash`/`timingSafeEqual` to the crypto import plus `./plex.js`, `./plex-parse.js`, `./stream-session.js` imports;
+  `safeEqualPassword` compares SHA-256 digests via `timingSafeEqual` (env read at call time, false when missing/empty);
+  exported async `buildVideo(source, hostPassword)` → `{video, stream}`: youtube → id + `null`; plex → configured check, "Wrong host password.", `parsePlexItem`, `await plex.getItem(id)` → `{epoch: 0, offset: 0}`; unknown kind → "Unknown source kind." All 6 acceptance tests pass (live `getItem("13526")` → Final Prayer 5559 s); no handler changed.
 
 ## Step 12 — `lib/chat.js` (9a-2): `room:create` async (spec §6.9)
 - **Goal:** `room:create` accepts `{ name, color, source, hostPassword? }`, `await buildVideo(...)`, creates the room with `video: { …built, rev: 0, playing: false, time: 0, at: Date.now() }` and `stream: built.stream`, then `enter(...)`; on error → `reply(ack, { ok:false, error })` and no room is created.
