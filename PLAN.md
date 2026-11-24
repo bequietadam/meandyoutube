@@ -266,8 +266,11 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `app/globals.css` (65 lines)
 - **Writes:** `app/globals.css`
 - **Acceptance:** Both spec rules are present; `.stage{position:relative}` is intact; the classes used by `SourcePicker` are styled.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Added `.host video` (100%/100%/black) and `.stage-loading` (absolute inset overlay, 55% black, no pointer events);
+  verified `.stage{position:relative}` intact. New `/* Source picker */` section styles `.source-toggle` (flex row,
+  `.active` = accent fill) and `.search-results` (bordered list, full-width left-aligned buttons); `.title` styled muted.
+  Host-password input is a standard `.field` (already styled).
 
 ## Step 23 — `README.md` (spec §6.16)
 - **Goal:** Rewrite the README: Render setup (always-on, exactly one instance), env var table, Plex reachability/token notes (3.1), bandwidth + memory arithmetic (3.4, 6.5: 256 MB ≈ 6 min at 3 Mbps; ~1.35 GB per viewer-hour at 3 Mbps), and the known limits of spec §9.
