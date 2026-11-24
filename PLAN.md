@@ -215,8 +215,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** the delivered attachment file (copy source)
 - **Writes:** `components/HlsSyncedPlayer.jsx`
 - **Acceptance:** `diff` against the delivered file exits 0; the component lazily imports `hls.js` and builds source URL `/plex/<room>/<epoch>/index.m3u8`.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Copied the delivered `HlsSyncedPlayer.jsx` (238 lines) verbatim into `components/`; `diff` against the source exits 0.
+  The component lazily imports `hls.js` (line 201) and builds the source URL `/plex/<room>/<epoch>/index.m3u8` (line 82).
+  No other file touched.
 
 ## Step 18 — `components/SourcePicker.jsx` (spec §6.12)
 - **Goal:** New picker with props `{ onSubmit({ source, hostPassword }), busy, submitLabel, defaultHostPassword }`: YouTube/Plex toggle; YouTube mode = one link input (`parseVideoId`); Plex mode = host-password field + link/ID input (`parsePlexItem`) or a 300 ms-debounced search box (`searchPlex`, click selects); search errors (401, 503) shown inline.
