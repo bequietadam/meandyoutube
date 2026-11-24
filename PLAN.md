@@ -184,8 +184,11 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `lib/chat.js` (after step 13)
 - **Writes:** `lib/chat.js`
 - **Acceptance:** `node --check` passes; a `player:update` on a Plex room preserves `kind`/`rev`/`title`/`durationSec`; the join ack includes `stream: null` (YouTube) / `{epoch, offset}` (Plex).
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** `player:update` now spreads `prev` (`{...prev, playing, time, at}`) so `kind`/`rev`/`title`/`durationSec` survive; Plex
+  `time` clamps to `[0, durationSec]` (YouTube keeps the 24 h cap); `enter()` ack gains `stream: room.stream`. `node --check` passes;
+  mock-socket scratch test 11/11: YouTube create ack `stream: null`, Plex join ack `{epoch:0, offset:0}`, Plex update preserves fields,
+  clamps 999999→5559 and −5→0, YouTube 999999→86400.
 
 ## Step 15 — `lib/chat.js` (9a-5): delete timer + protocol comment (spec §6.9)
 - **Goal:** The empty-room delete timer also calls `stopRoom(code)` when it deletes (not on the last leave, so a refresh does not kill the transcode); update the protocol header comment for the new payloads/events.
