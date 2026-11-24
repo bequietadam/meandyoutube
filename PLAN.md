@@ -225,8 +225,11 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `app/page.jsx` (70 lines, field markup), `lib/plex-parse.js`
 - **Writes:** `components/SourcePicker.jsx`
 - **Acceptance:** File is valid JSX (builds in step 24); the toggle renders both modes; YouTube validation via `parseVideoId`, Plex via `parsePlexItem` + `searchPlex`; `onSubmit` receives `{ source, hostPassword }`.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Created `components/SourcePicker.jsx`: YouTube/Plex toggle, `parseVideoId`/`parsePlexItem` validation, 300 ms-debounced
+  `searchPlex` (click selects; 401/503 errors inline) that syncs `store.hostPassword` with the typed password first — the exported
+  `store` suffices, so `lib/roomClient.js` is untouched (no setter). Emits `{ source: { kind, input }, hostPassword }` with the raw
+  user text in `input`; the server's `buildVideo` parses `src.input` via `parseVideoId`/`parsePlexItem`.
 
 ## Step 19 — `app/page.jsx` lobby (spec §6.13)
 - **Goal:** Replace the YouTube input + Create button with `<SourcePicker>`; on submit `createRoom(me, source, hostPassword)` then `router.push(...)`; keep the join form, `leaveRoom()` on mount, and the `?room=` redirect; update the lede.
