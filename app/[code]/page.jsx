@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import SyncedPlayer from "../../components/SyncedPlayer.jsx";
+import HlsSyncedPlayer from "../../components/HlsSyncedPlayer.jsx";
 import { loadOrCreateIdentity } from "../../lib/identity.js";
 import { parseVideoId } from "../../lib/youtube.js";
 import { getSocket, joinRoom, leaveRoom, changeVideo, store } from "../../lib/roomClient.js";
@@ -24,14 +25,14 @@ export default function RoomPage() {
   const params = useParams();
   const code = decodeURIComponent(params.code);
 
-  const playerApiRef = useRef(null); // set by <SyncedPlayer>
+  const playerApiRef = useRef(null); // set by <SyncedPlayer> / <HlsSyncedPlayer>
   const endRef = useRef(null);
 
   const [me, setMe] = useState(null);
   const [connected, setConnected] = useState(true);
   const [error, setError] = useState("");
   const [fatal, setFatal] = useState("");  // couldn't join at all
-  const [room, setRoom] = useState(null);  // { code, you, videoId, initial }
+  const [room, setRoom] = useState(null);  // { code, you, video, stream }
   const [users, setUsers] = useState([]);
   const [items, setItems] = useState([]);
   const [draft, setDraft] = useState("");
@@ -43,7 +44,7 @@ export default function RoomPage() {
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [items]);
 
   const applyJoined = (res) => {
-    setRoom({ code: res.room, you: res.you, videoId: res.video.id, initial: res.video });
+    setRoom({ code: res.room, you: res.you, video: res.video, stream: res.stream });
     setUsers(res.users);
     setItems(res.history);
     setError("");
@@ -61,8 +62,8 @@ export default function RoomPage() {
       setUsers(users);
       setItems((prev) => [...prev, { type: "event", id: uid(), text: `${user.name} ${type === "joined" ? "joined" : "left"}` }]);
     };
-    const onVideoChanged = ({ video, by }) => {
-      setRoom((r) => r && { ...r, videoId: video.id, initial: video });
+    const onVideoChanged = ({ video, stream, by }) => {
+      setRoom((r) => r && { ...r, video, stream });
       setItems((prev) => [...prev, { type: "event", id: uid(), text: `${by} changed the video` }]);
     };
 
@@ -76,7 +77,7 @@ export default function RoomPage() {
     store.onRejoined = (res) => {
       if (res) {
         applyJoined(res);
-        playerApiRef.current?.applyState(res.video); // catch up with whatever the room did meanwhile
+        playerApiRef.current?.applyState(res.video, res.stream); // catch up with whatever the room did meanwhile
       } else {
         leaveRoom();
         setRoom(null);
@@ -178,6 +179,8 @@ export default function RoomPage() {
     );
   }
 
+  const v = room.video;
+
   return (
     <main className="shell">
       <div className="room">
@@ -213,16 +216,29 @@ export default function RoomPage() {
         </header>
 
         <div className="stage card">
-          <SyncedPlayer
-            key={room.videoId}
-            videoId={room.videoId}
-            initial={room.initial}
-            socket={store.socket}
-            clockRef={store.clock}
-            apiRef={playerApiRef}
-            onRemote={onRemote}
-            onLocal={onLocal}
-          />
+          {v.kind === "plex" ? (
+            <HlsSyncedPlayer
+              key={`${v.id}:${v.rev}`}
+              room={room.code}
+              initial={v}
+              initialStream={room.stream}
+              socket={store.socket}
+              clockRef={store.clock}
+              apiRef={playerApiRef}
+              onRemote={onRemote}
+            />
+          ) : (
+            <SyncedPlayer
+              key={`${v.id}:${v.rev}`}
+              videoId={v.id}
+              initial={v}
+              socket={store.socket}
+              clockRef={store.clock}
+              apiRef={playerApiRef}
+              onRemote={onRemote}
+              onLocal={onLocal}
+            />
+          )}
         </div>
 
         <aside className="sidebar card">

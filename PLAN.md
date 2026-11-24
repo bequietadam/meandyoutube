@@ -246,8 +246,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `app/[code]/page.jsx` (267 lines)
 - **Writes:** `app/[code]/page.jsx`
 - **Acceptance:** No `room.videoId`/`room.initial` references remain; both player elements are keyed `${v.id}:${v.rev}`; `HlsSyncedPlayer` receives `room={room.code}` (lowercase).
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Room state is now `{ code, you, video, stream }` — `applyJoined` and `onVideoChanged` both store `video` and `stream`.
+  Player renders by `v.kind`, keyed `${v.id}:${v.rev}`: `HlsSyncedPlayer` (`room={room.code}`, `initial={v}`, `initialStream={room.stream}`) for plex,
+  `SyncedPlayer` for youtube, both sharing socket/clockRef/apiRef/onRemote; `store.onRejoined` now calls `applyState(res.video, res.stream)`.
 
 ## Step 21 — `app/[code]/page.jsx` (14b): change form + title (spec §6.14)
 - **Goal:** Replace the top bar's inline change-video input with `<SourcePicker>` (`submitVideo` → `changeVideo(source, hostPassword)`); show `room.video.title` next to the room code for Plex rooms; log line "X changed the video" (optionally with the title).
