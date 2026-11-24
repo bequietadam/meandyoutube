@@ -195,8 +195,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `lib/chat.js` (after step 14)
 - **Writes:** `lib/chat.js`
 - **Acceptance:** `node --check` passes; the timer callback is `if (room.users.size === 0 && rooms.get(code) === room) { rooms.delete(code); stopRoom(code); }`; the header comment lists `source`, `hostPassword?`, `stream`, and `stream:restart` (Stage 2).
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Delete timer now runs `rooms.delete(code); stopRoom(code)` together (transcode stops on deletion,
+  not on the last leave, so a refresh keeps it alive); protocol header comment updated for `source`/`hostPassword?`,
+  `stream` in the create/join acks and `video:changed`, and `stream:restart` (Stage 2). `node --check` passes.
 
 ## Step 16 — `lib/roomClient.js` (spec §6.10)
 - **Goal:** `createRoom(me, source, hostPassword)` and `changeVideo(source, hostPassword)` send the new payload shapes (replacing the old `video` field); `store.hostPassword` kept in memory only (set when a Plex create/change succeeds, cleared in `leaveRoom()`, never localStorage); the `video:changed` listener caches `video` + `stream` into `store.joined`; new `searchPlex(q)` → `GET /plex/search?q=` with the `x-host-password` header. (The Stage 2 `stream:restart` listener comes in step 26.)
