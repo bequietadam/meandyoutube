@@ -38,6 +38,8 @@ Since the Plex feature (branch `feat/plex-cc`) a room streams YouTube or one sha
 - `store` shape: `{ socket, ready, clock: { current: { offset } }, session, joined, joining,
   onRejoined, hostPassword }`; `joined` holds the last ack `{ ok, room, you, users, history, video, stream }`.
   `hostPassword` is in memory only (never localStorage); `leaveRoom()` clears it.
+- `searchPlex(q)` sends `store.hostPassword` as the `x-host-password` header and returns a flat array of items
+  (normalizing `{ items: [...] }`); the picker must sync `store.hostPassword` with the typed field before searching.
 - `store.onRejoined(res)` receives the full re-join ack, including `{ ok: false, error }`.
 - `leaveRoom()` is idempotent: safe to call with no socket/session.
 - Identity: `{ id: <8 random chars>, name: "<adjective> <animal>", color: "#rrggbb" }`; palette of 10 hex
@@ -57,7 +59,6 @@ Since the Plex feature (branch `feat/plex-cc`) a room streams YouTube or one sha
 - `presence { type: "joined"|"left", user, users }`
 - `player:state { playing, time, at, action, by }` (sent to everyone except the sender)
 - `video:changed { video, stream, by }` (broadcast to everyone INCLUDING the sender, via `io.to`)
-- `stream:restart { epoch, offset, state }` (Stage 2 only; to others with `by`, to the sender without)
 - `store.failReady` lets `connect_error` reject `store.ready` when no session exists; `joinRoom`
   short-circuits on the stored code and dedupes by code (`store.joining`); `chat`/`presence` are NOT
   wired in `roomClient` — the room page subscribes.
@@ -97,8 +98,7 @@ Since the Plex feature (branch `feat/plex-cc`) a room streams YouTube or one sha
   `stopRoom(code)` is a no-op for YouTube/unknown rooms; runs on room deletion (60 s timer), not on the last
   leave. Stage 1: no idle-stop while the room has users.
 - Routes: `GET /plex/search?q=` (header `x-host-password`; 401 bad password, 503 unconfigured);
-  `GET /plex/<room>/<epoch>/index.m3u8|pl?id=|seg?id=` → 404 non-Plex room/unknown id, 410 stale epoch
-  (the player then waits up to 8 s for `stream:restart`).
+  `GET /plex/<room>/<epoch>/index.m3u8|pl?id=|seg?id=` → 404 non-Plex room/unknown id, 410 stale epoch.
 - Security: `HOST_PASSWORD` compared via `timingSafeEqual` on SHA-256 digests (throws on length
   mismatch); same check for `/plex/search`; never logged/echoed. No open proxy: only URLs from playlists
   fetched from Plex, origin-checked, rewritten to opaque ids. `X-Plex-Token` is header-only, stripped from
@@ -111,5 +111,4 @@ Since the Plex feature (branch `feat/plex-cc`) a room streams YouTube or one sha
   `stream:restart`); `components/SourcePicker.jsx` (lobby + change form); `searchPlex(q)` in `roomClient`.
 - Gotchas: `player:update` must spread `room.video` (`{...prev, …}`) — the old rebuild dropped
   `kind`/`rev`/`title`; Plex seek targets clamp to `[0, durationSec]`; `HlsSyncedPlayer`'s `room` prop is
-  the lowercase room code; the native seek bar spans only the current transcode window (Stage 2 needs a
-  custom bar for full-movie scrubbing).
+  the lowercase room code.

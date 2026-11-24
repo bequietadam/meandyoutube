@@ -205,8 +205,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `lib/roomClient.js` (130 lines)
 - **Writes:** `lib/roomClient.js`
 - **Acceptance:** No `localStorage` reference near `hostPassword`; the `changeVideo` payload is `{ source, hostPassword }`; the `video:changed` refresh stores both `video` and `stream`.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** `createRoom(me, source, hostPassword)` / `changeVideo(source, hostPassword)` now send `{ source, hostPassword }`; `store.hostPassword`
+  is memory-only (set on a successful Plex create/change, cleared in `leaveRoom()`, no localStorage); the `video:changed` listener caches `video` +
+  `stream` into `store.joined`; new `searchPlex(q)` → `GET /plex/search?q=` with the `x-host-password` header (flat item array; server error strings on 401/503).
 
 ## Step 17 — Copy `components/HlsSyncedPlayer.jsx` (spec §6.11)
 - **Goal:** Copy the delivered `HlsSyncedPlayer.jsx` verbatim into `components/` (props `{ room, initial, initialStream, socket, clockRef, apiRef, onRemote }`; `room` = the lowercase room code).
