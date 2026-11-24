@@ -26,8 +26,6 @@ Since the Plex feature (branch `feat/plex-cc`) a room streams YouTube or one sha
 - Identity is client-owned: `lib/identity.js` generates `{ id, name, color }` once per browser
   (localStorage `meandyoutube-identity`) via WebCrypto with a `Math.random` fallback. The client
   `id` (8 chars) doubles as the user id for reconnects; the server's `randomUUID` is the fallback.
-  The server only sanitizes (name; color `/^#[0-9a-f]{6}$/i` → default `#6b7280`); the word lists
-  (16 adj / 20 nouns) and the "Guest" fallback are unchanged.
 - The stored session carries `{ code, name, userId, color }`; the reconnect re-join re-sends the color.
 - The lobby identity line is a plain `<p>`; the Create button is disabled until the identity loads (`!me`).
 - Identity loads in a mount-only (client-only) `useEffect` to avoid SSR hydration mismatch.
@@ -42,9 +40,8 @@ Since the Plex feature (branch `feat/plex-cc`) a room streams YouTube or one sha
   (normalizing `{ items: [...] }`); the picker must sync `store.hostPassword` with the typed field before searching.
 - `store.onRejoined(res)` receives the full re-join ack, including `{ ok: false, error }`.
 - `leaveRoom()` is idempotent: safe to call with no socket/session.
-- Identity: `{ id: <8 random chars>, name: "<adjective> <animal>", color: "#rrggbb" }`; palette of 10 hex
-  (#ef4444 #f97316 #eab308 #22c55e #14b8a6 #3b82f6 #8b5cf6 #ec4899 #f59e0b #6b7280); roster/presence
-  users are `{ id, name, color }`; invite link `/<code>`, legacy `/?room=code` redirected by the lobby.
+- Identity palette: 10 hex colors (#ef4444 #f97316 #eab308 #22c55e #14b8a6 #3b82f6 #8b5cf6 #ec4899 #f59e0b #6b7280);
+  roster/presence users are `{ id, name, color }`.
 
 ### Socket events (client -> server)
 - `clock` -> ack(serverTimeMs)
@@ -84,6 +81,9 @@ Since the Plex feature (branch `feat/plex-cc`) a room streams YouTube or one sha
 - Room page change-video UI: topbar "Change video" button toggles `changing`; the form is a
   `<SourcePicker>` (lobby and room share it); `submitVideo` validates in the picker then
   `await changeVideo(source, hostPassword)`; `onVideoChanged` updates `room.video`/`room.stream`.
+- Room page pre-fills `SourcePicker` `defaultHostPassword` from `store.hostPassword` (memory-only) for
+  Plex rooms, `null` otherwise; the topbar shows `room.video.title` for Plex; the log appends
+  "to <title>" when the new video has a `title`.
 
 ## Plex shared streaming (branch `feat/plex-cc`; plan: PLAN.md)
 - Data model: `room.video = { kind, id, title?, durationSec?, rev, playing, time, at }` (kind "youtube"|"plex");

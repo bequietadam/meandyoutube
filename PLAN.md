@@ -256,8 +256,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `app/[code]/page.jsx` (after step 20)
 - **Writes:** `app/[code]/page.jsx`
 - **Acceptance:** The change form is a `SourcePicker` with `submitLabel="Switch"`; the top bar shows the Plex title; `changeVideo` is called with `(source, hostPassword)`.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Topbar change form is now `<SourcePicker submitLabel="Switch" busy={switching} defaultHostPassword={plex ? store.hostPassword : null}>`
+  (`parseVideoId`/`newVideo` removed); Plex title shows next to the room code; `submitVideo({source, hostPassword})` awaits
+  `changeVideo(source, hostPassword)`; log line appends "to <title>" when present. `npm run build` exits 0.
 
 ## Step 22 — `app/globals.css` (spec §6.15)
 - **Goal:** Add `.host video { width:100%; height:100%; background:#000; }` and `.stage-loading { position:absolute; inset:0; display:grid; place-items:center; background:rgb(0 0 0/.55); color:#fff; pointer-events:none; }`; `.stage` is already `position:relative` (verify only); add styles for the source toggle, host-password field, and search-results list matching the existing field/card look.

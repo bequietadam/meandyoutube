@@ -5,8 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import SyncedPlayer from "../../components/SyncedPlayer.jsx";
 import HlsSyncedPlayer from "../../components/HlsSyncedPlayer.jsx";
+import SourcePicker from "../../components/SourcePicker.jsx";
 import { loadOrCreateIdentity } from "../../lib/identity.js";
-import { parseVideoId } from "../../lib/youtube.js";
 import { getSocket, joinRoom, leaveRoom, changeVideo, store } from "../../lib/roomClient.js";
 
 // Stable hue per user id, used as a fallback when a user has no colour.
@@ -37,8 +37,8 @@ export default function RoomPage() {
   const [items, setItems] = useState([]);
   const [draft, setDraft] = useState("");
   const [copied, setCopied] = useState("");
-  const [changing, setChanging] = useState(false); // is the "change video" input open
-  const [newVideo, setNewVideo] = useState("");
+  const [changing, setChanging] = useState(false); // is the "change video" picker open
+  const [switching, setSwitching] = useState(false); // a changeVideo is in flight
 
   useEffect(() => { setMe(loadOrCreateIdentity()); }, []);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [items]);
@@ -64,7 +64,10 @@ export default function RoomPage() {
     };
     const onVideoChanged = ({ video, stream, by }) => {
       setRoom((r) => r && { ...r, video, stream });
-      setItems((prev) => [...prev, { type: "event", id: uid(), text: `${by} changed the video` }]);
+      setItems((prev) => [...prev, {
+        type: "event", id: uid(),
+        text: video.title ? `${by} changed the video to ${video.title}` : `${by} changed the video`,
+      }]);
     };
 
     setConnected(s.connected);
@@ -130,17 +133,16 @@ export default function RoomPage() {
     setDraft("");
   };
 
-  const submitVideo = async (e) => {
-    e.preventDefault();
-    const id = parseVideoId(newVideo);
-    if (!id) return setError("That doesn’t look like a YouTube link or video ID.");
+  const submitVideo = async ({ source, hostPassword }) => {
     setError("");
+    setSwitching(true);
     try {
-      await changeVideo(id);
-      setNewVideo("");
+      await changeVideo(source, hostPassword);
       setChanging(false);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setSwitching(false);
     }
   };
 
@@ -190,20 +192,15 @@ export default function RoomPage() {
             <button className="code" title="Copy room code" onClick={() => copy("code", room.code)}>
               {copied === "code" ? "Copied!" : room.code}
             </button>
+            {v.kind === "plex" && <span className="title">{v.title}</span>}
             <small>Anyone in the room can play, pause and skip for everyone.</small>
             </> : (
-            <form onSubmit={submitVideo} className="joinrow card">
-              <input
-                aria-label="New YouTube link"
-                value={newVideo}
-                onChange={(e) => setNewVideo(e.target.value)}
-                placeholder="https://youtu.be/dQw4w9WgXcQ"
-                autoComplete="off"
-                spellCheck={false}
-                autoFocus
-              />
-              <button className="primary" disabled={!newVideo.trim()}>Switch</button>
-            </form>
+            <SourcePicker
+              onSubmit={submitVideo}
+              busy={switching}
+              submitLabel="Switch"
+              defaultHostPassword={v.kind === "plex" ? store.hostPassword : null}
+            />
           )}
           </div>
           <div className="actions">
