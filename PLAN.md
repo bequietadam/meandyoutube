@@ -277,8 +277,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `README.md` (45 lines)
 - **Writes:** `README.md`
 - **Acceptance:** README has an env table (all 6 vars), the bandwidth/memory arithmetic, the single-instance rule, and the §9 limits list; no token values.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Rewrote `README.md`: render rule (always-on, exactly one instance), 6-var env table, §3.1 reachability/token
+  notes (HTTPS, header-only token, `/ping` health, long-lived token), §3.4/6.5 arithmetic (256 MB ≈ 6 min; ~1.35 GB per
+  viewer-hour at 3 Mbps), and the spec §9 known-limits list. No token values present.
 
 ## Step 24 — Verify Stage 1: build + acceptance checklist (spec §10)
 - **Goal:** Verify the Stage 1 build and run the Stage 1 acceptance checklist.
