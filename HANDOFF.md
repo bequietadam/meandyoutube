@@ -1,20 +1,19 @@
 # HANDOFF — meandyoutube
 
 Anonymous YouTube/Plex watch-party app (Next.js 15 + Socket.IO, no accounts).
-State: PLEX SHARED STREAMING in progress — branch `feat/plex-cc`, plan approved (28 steps).
-HANDOFF.md is refreshed after EVERY step (user request, 2026-11-23).
+State: PLEX SHARED STREAMING — Stage 1 COMPLETE. Branch `feat/plex-cc`.
+PLAN closed: 25 DONE (steps 1–24, 28), 3 SKIPPED (25–27, GATE A).
 
 ## DONE
 - Room split + change-video + own-notification events (committed; see git log).
-- PLAN.md for Plex: 28 steps. Steps 1–15 DONE: gate (GATE A), hls.js 1.7.4, `.env.example`, gitignore `.env`, `lib/plex-parse.js`, `lib/plex.js`, `lib/segment-cache.js`, `lib/stream-session.js` (+keep-alive pinger fix), `lib/plex-http.js`, `server.js` intercept (live: /plex/search→401, lobby→200), `lib/chat.js` complete: `buildVideo`/`safeEqualPassword`, async `room:create`, async `video:change` (epoch continues Plex→Plex, `stopRoom` on old Plex), `player:update` (spread, Plex clamp to `durationSec`), join ack + `video:changed` carry `stream`, delete timer calls `stopRoom`, header comment updated.
-- Local `.env` created (credentials), gitignored. CONTEXT.md refreshed (committed in step 28). NOTE: CONTEXT.md is 115 lines (over the ≤100 cap; never rewritten wholesale per loop).
+- All 28 plan steps closed. Stage 1 verified: `npm run build` 0; 11/11 checklist items server-side/code-verified (step 24); GATE A branch confirmed in code (step 28: no `seekTo`/`stream:restart`, offset 0, native controls).
+- Local `.env` created (credentials), gitignored. CONTEXT.md committed in step 28 (100 lines, cap met).
 
 ## NEXT
-- Step 16: `lib/roomClient.js` (spec §6.10) — client socket wrapper.
-- Then steps 17–24, then 28. Steps 25–27 SKIPPED (GATE A).
+- USER: browser-level test — two real browsers + real Plex stream: title shows, play/pause sync + log lines, mid-playback join, refresh keeps the transcode, Plex↔YT switch, 60 s delete, long-lived token. Reminder set 2026-11-25 17:05.
 
 ## REMAINING
-- Steps 16–24, 28 of PLAN.md.
+- None in PLAN.md. Only the user's browser test + token confirmation.
 
 ## Key decisions & gotchas
 - GATE A (spec 3.3, tested via the public plex.direct relay 2026-11-23): Plex serves far-ahead segments itself in <1 s → no Stage 2; `stream` stays `{epoch:0,offset:0}`; native controls; no `seekTo`/`stream:restart`.
