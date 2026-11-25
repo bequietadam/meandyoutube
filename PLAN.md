@@ -367,8 +367,11 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `README.md`, `CONTEXT.md`
 - **Writes:** `README.md`, `CONTEXT.md`, `BROWSER_TEST.md`
 - **Acceptance:** No client-side host-password or search-UI mentions remain in the three files; `HOST_PASSWORD` documented as server-only.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** `README.md`: env table `HOST_PASSWORD` now "Server-only: required as the `x-host-password` header for `GET /plex/search`;
+  never sent to the browser"; picker line now "YouTube link / Plex link or ID". `CONTEXT.md`: home-page bullet fixed to
+  `createRoom(me, source)` (exports/store/socket-event lines were already clean); security bullet kept — `HOST_PASSWORD` gates only
+  `/plex/search`. `BROWSER_TEST.md`: T1 step now "toggle **Plex**, enter a Plex ID or link". Grep clean; CONTEXT.md 99 lines.
 
 ## Cross-step notes
 - GATE A = Plex serves far-ahead segments itself (spec 3.3 row 1) → skip Stage 2: no `seekTo`/`stream:restart`, `epoch` stays 0, native controls. GATE B = build Stage 2 exactly as spec §7 writes it.
