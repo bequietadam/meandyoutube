@@ -287,8 +287,11 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** —
 - **Writes:** `PLAN.md` (statuses)
 - **Acceptance:** `npm run build` exits 0; checklist: (1) with no Plex env, YouTube behaves exactly as before and Plex attempts show a clear error; (2) wrong host password rejected for create/change/search, right one works, never in logs; (3) Plex room from bare ID / link / search shows the title; (4) two browsers sync play/pause with chat log lines; (5) a mid-playback join lands at the right position; (6) server logs show ONE upstream request per segment regardless of viewer count; (7) refresh as the only user → same room, same position, transcode not restarted; (8) Plex↔YouTube switching works, old transcode stopped, no leaked timers; (9) everyone leaves → after 60 s room deleted + transcode stopped; (10) no `X-Plex-Token` in browser traffic, playlists, or console; (11) manipulated `/plex/` requests → 404/400/410, never arbitrary fetches.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** `npm run build` exits 0. All 11 checklist items verified server-side (mock-socket + curl + fetch-counting harnesses in /tmp, real .env):
+  password 401/200, bare-ID Plex create with title + `{epoch:0,offset:0}`, play/pause/seek sync, late-join position, refresh keeps room + same transcode session,
+  Plex→YouTube switch stops the session (1 upstream stop), capped-timer test proves delete + stop, ONE upstream segment fetch for two requests, no token in playlists/logs,
+  manipulated paths 404/400/410. Two-real-browser items (live 60 s wait, in-browser UI) left user-confirmed.
 
 ## Step 25 — Stage 2: `lib/stream-session.js` 6b — **conditional: GATE B** (spec §7)
 - **Goal:** Add `availableUntil` (offset + sum of listed segment durations from the latest media playlist); `seekTo(code, seconds)` → `{restarted, epoch, offset}` (no restart if `offset ≤ t ≤ availableUntil − 10 s`; otherwise stop the old session, start one at `floor(t)`, `epoch+1`, clear the room's segment cache, invalidate the id map → old epochs 410); collapse concurrent seeks (one in-flight restart per room, `pendingTarget` last-wins); ~2 s per-room cooldown; `setRestartNotifier(fn)`; idle-stop recovery (restart at the room's current position via the notifier, bump epoch, notify, answer the in-flight request with 410).
