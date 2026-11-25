@@ -1,7 +1,7 @@
 # HANDOFF — meandyoutube
 
 Anonymous YouTube/Plex watch-party app (Next.js 15 + Socket.IO, no accounts).
-State: PLEX SHARED STREAMING — Stage 1 COMPLETE. Branch `feat/plex-cc`.
+State: PLEX SHARED STREAMING — Stage 1 COMPLETE + browser test PASSED. Branch `feat/plex-cc`.
 PLAN closed: 25 DONE (steps 1–24, 28), 3 SKIPPED (25–27, GATE A).
 
 ## DONE
@@ -9,11 +9,14 @@ PLAN closed: 25 DONE (steps 1–24, 28), 3 SKIPPED (25–27, GATE A).
 - All 28 plan steps closed. Stage 1 verified: `npm run build` 0; 11/11 checklist items server-side/code-verified (step 24); GATE A branch confirmed in code (step 28: no `seekTo`/`stream:restart`, offset 0, native controls).
 - Local `.env` created (credentials), gitignored. CONTEXT.md committed in step 28 (100 lines, cap met).
 
+## DONE (added)
+- Browser-level test PASSED (user, 2026-11-25): two real browsers + real Plex stream — title, play/pause sync + log lines, mid-playback join, refresh keeps the transcode, Plex↔YT switch, 60 s delete all good. Checklist: BROWSER_TEST.md.
+
 ## NEXT
-- USER: browser-level test — two real browsers + real Plex stream: title shows, play/pause sync + log lines, mid-playback join, refresh keeps the transcode, Plex↔YT switch, 60 s delete, long-lived token. Reminder set 2026-11-25 17:05.
+- None in PLAN.md. Only optional: user to confirm `PLEX_TOKEN` is a long-lived account token (not ≤48 h) — not verifiable via API.
 
 ## REMAINING
-- None in PLAN.md. Only the user's browser test + token confirmation.
+- None.
 
 ## Key decisions & gotchas
 - GATE A (spec 3.3, tested via the public plex.direct relay 2026-11-23): Plex serves far-ahead segments itself in <1 s → no Stage 2; `stream` stays `{epoch:0,offset:0}`; native controls; no `seekTo`/`stream:restart`.
