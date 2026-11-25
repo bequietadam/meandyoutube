@@ -84,11 +84,11 @@ Since the Plex feature (branch `feat/plex-cc`) a room streams YouTube or one sha
   a 10 s keep-alive pinger is REQUIRED (Plex auto-kills idle transcodes in ~15–30 s).
 - Routes: `GET /plex/search?q=` (header `x-host-password`; 401 bad password, 503 unconfigured);
   `GET /plex/<room>/<epoch>/index.m3u8|pl?id=|seg?id=` → 404 non-Plex room/unknown id, 410 stale epoch.
-- Security: `HOST_PASSWORD` compared via `timingSafeEqual` on SHA-256 digests (throws on length
-  mismatch); same check for `/plex/search`; never logged/echoed. No open proxy: only URLs from playlists
-  fetched from Plex, origin-checked, rewritten to opaque ids. `X-Plex-Token` is header-only, stripped from
-  playlists, redacted in logs, never in browser traffic. Per-socket rate limit on Plex create/change;
-  handlers re-check room+user after every await.
+- Security: `HOST_PASSWORD` gates only `GET /plex/search` (header `x-host-password`; `timingSafeEqual`
+  on SHA-256 digests in `lib/plex-http.js`); room create/change are un-gated by design. Never
+  logged/echoed. No open proxy: only URLs from playlists fetched from Plex, origin-checked, rewritten
+  to opaque ids. `X-Plex-Token` is header-only, stripped from playlists, redacted in logs, never in
+  browser traffic. Per-socket rate limit on create/change; handlers re-check room+user after every await.
 - Credentials: `PLEX_URL`/`PLEX_TOKEN`/`HOST_PASSWORD` in a local `.env` (gitignored); defaults
   `MAX_BITRATE_KBPS=3000`, `CACHE_MB=256` (256 MB ≈ 6 min at 3 Mbps; ~1.35 GB per viewer-hour).
 - Client: `lib/plex-parse.js` (`parsePlexItem`: bare id, app.plex.tv link, `/library/metadata/<id>`);

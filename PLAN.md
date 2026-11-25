@@ -341,6 +341,33 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
   `parsePlexItem` validation; `onSubmit` emits only `{ source: { kind, input } }`. Dropped the `searchPlex`/`store` import, all search
   state/JSX (`q`/`results`/`searching`/`searchSeq`/debounce/`select`), and the host-password field. `npm run build` exits 0.
 
+## Step 30 — client: remove `hostPassword` + `searchPlex` (roomClient + call sites)
+- **Goal:** `lib/roomClient.js`: drop `store.hostPassword`, `searchPlex()`, and the `hostPassword` param from `createRoom(me, source)` / `changeVideo(source)` (payloads `{ name, color, source }` / `{ source }`). `app/page.jsx`: `create({ source })` → `createRoom(me, source)`. `app/[code]/page.jsx`: `submitVideo({ source })` → `changeVideo(source)`; drop the `defaultHostPassword` prop. Client code no longer knows the host password or the search endpoint.
+- **Reads:** `lib/roomClient.js`, `app/page.jsx`, `app/[code]/page.jsx`
+- **Writes:** `lib/roomClient.js`, `app/page.jsx`, `app/[code]/page.jsx`
+- **Acceptance:** No `hostPassword`/`searchPlex` references in client code (grep over `app/`, `components/`, `lib/roomClient.js`); `npm run build` exits 0.
+- **Status:** TODO
+- **Summary:** —
+
+## Step 31 — `lib/chat.js`: no host password for create/change
+- **Goal:** `buildVideo(source)` — drop the `hostPassword` param and the `safeEqualPassword` check ("Wrong host password."), remove `safeEqualPassword` and the now-unused `createHash`/`timingSafeEqual` imports, update the protocol header comment (drop `hostPassword?` from `room:create`/`video:change`). `lib/plex-http.js` is UNTOUCHED: `HOST_PASSWORD` stays in use server-side only for the `x-host-password` check on `GET /plex/search`.
+- **Reads:** `lib/chat.js`
+- **Writes:** `lib/chat.js`
+- **Acceptance:** `node --check lib/chat.js` passes; no `hostPassword`/`safeEqualPassword` in `lib/chat.js`; grep for `hostPassword` across `app/`, `components/`, `lib/roomClient.js` is empty; `npm run build` exits 0.
+- **Status:** DONE
+- **Summary:** `buildVideo(source)` — dropped the `hostPassword` param and the `safeEqualPassword` check ("Wrong host
+  password."), deleted `safeEqualPassword` and the `createHash`/`timingSafeEqual` imports, updated both call sites
+  (`room:create`, `video:change`) and the protocol header comment (no `hostPassword?`). `node --check` passes, no
+  password references remain in the file, `npm run build` exits 0.
+
+## Step 32 — Docs: README + CONTEXT + BROWSER_TEST (post search/password removal)
+- **Goal:** `README.md`: env table `HOST_PASSWORD` → "server-only: required as the `x-host-password` header for `GET /plex/search`; never sent to the browser"; files list: picker = "YouTube link / Plex link or ID" (no search). `CONTEXT.md`: drop `searchPlex` from exports, `hostPassword` from the store shape and socket events; security line: `HOST_PASSWORD` gates only `/plex/search`. `BROWSER_TEST.md`: T1 → no password/search step.
+- **Reads:** `README.md`, `CONTEXT.md`
+- **Writes:** `README.md`, `CONTEXT.md`, `BROWSER_TEST.md`
+- **Acceptance:** No client-side host-password or search-UI mentions remain in the three files; `HOST_PASSWORD` documented as server-only.
+- **Status:** TODO
+- **Summary:** —
+
 ## Cross-step notes
 - GATE A = Plex serves far-ahead segments itself (spec 3.3 row 1) → skip Stage 2: no `seekTo`/`stream:restart`, `epoch` stays 0, native controls. GATE B = build Stage 2 exactly as spec §7 writes it.
 - `epoch` starts at 0 and only increases; it continues across `video:change` (Plex→Plex: old epoch + 1) and never resets within a room's lifetime.
