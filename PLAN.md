@@ -346,8 +346,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** `lib/roomClient.js`, `app/page.jsx`, `app/[code]/page.jsx`
 - **Writes:** `lib/roomClient.js`, `app/page.jsx`, `app/[code]/page.jsx`
 - **Acceptance:** No `hostPassword`/`searchPlex` references in client code (grep over `app/`, `components/`, `lib/roomClient.js`); `npm run build` exits 0.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** `roomClient.js`: dropped `store.hostPassword`, `searchPlex()`, and the `hostPassword` param — `createRoom(me, source)` /
+  `changeVideo(source)` send `{ name, color, source }` / `{ source }`; `leaveRoom()` no longer clears the password. Call sites updated
+  (`create({ source })`, `submitVideo({ source })`, `defaultHostPassword` prop removed; `store` import kept). Grep clean; `npm run build` exits 0.
 
 ## Step 31 — `lib/chat.js`: no host password for create/change
 - **Goal:** `buildVideo(source)` — drop the `hostPassword` param and the `safeEqualPassword` check ("Wrong host password."), remove `safeEqualPassword` and the now-unused `createHash`/`timingSafeEqual` imports, update the protocol header comment (drop `hostPassword?` from `room:create`/`video:change`). `lib/plex-http.js` is UNTOUCHED: `HOST_PASSWORD` stays in use server-side only for the `x-host-password` check on `GET /plex/search`.

@@ -133,11 +133,11 @@ export default function RoomPage() {
     setDraft("");
   };
 
-  const submitVideo = async ({ source, hostPassword }) => {
+  const submitVideo = async ({ source }) => {
     setError("");
     setSwitching(true);
     try {
-      await changeVideo(source, hostPassword);
+      await changeVideo(source);
       setChanging(false);
     } catch (err) {
       setError(err.message);
@@ -199,7 +199,6 @@ export default function RoomPage() {
               onSubmit={submitVideo}
               busy={switching}
               submitLabel="Switch"
-              defaultHostPassword={v.kind === "plex" ? store.hostPassword : null}
             />
           )}
           </div>

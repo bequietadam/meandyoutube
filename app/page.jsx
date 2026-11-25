@@ -21,11 +21,11 @@ export default function Home() {
     if (r) router.replace(`/${encodeURIComponent(r)}`);
   }, [router]);
 
-  const create = async ({ source, hostPassword }) => {
+  const create = async ({ source }) => {
     setError("");
     setBusy(true);
     try {
-      const res = await createRoom(me, source, hostPassword);
+      const res = await createRoom(me, source);
       router.push(`/${encodeURIComponent(res.room)}`); // socket + room state are kept in lib/roomClient
     } catch (err) {
       setBusy(false);
