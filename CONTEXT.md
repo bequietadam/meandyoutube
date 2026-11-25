@@ -9,7 +9,7 @@ Since the Plex feature (branch `feat/plex-cc`) a room streams YouTube or one sha
   The module survives Next.js client-side navigation, so lobby → `/<code>` keeps the same socket
   and the stored join response.
 - The home page (`app/page.jsx`) is a pure lobby with no socket state: a `<SourcePicker>` for
-  create (→ `createRoom(me, source, hostPassword)` then `router.push("/<code>")`) and a join form.
+  create (→ `createRoom(me, source)` then `router.push("/<code>")`) and a join form.
 - The room page (`app/[code]/page.jsx`) mounts, loads identity, and calls `joinRoom(code, me)`;
   `joinRoom` short-circuits to the stored response if the room was just created.
 - `store.onRejoined` is the reconnect hook: the room page registers it to receive re-join results

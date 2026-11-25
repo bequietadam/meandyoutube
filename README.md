@@ -36,7 +36,7 @@ hard-coded, never sent to the browser.
 |---|---|---|
 | `PLEX_URL` | — | Base URL of the Plex server. **No trailing slash, must be HTTPS** (a public relay URL is fine). |
 | `PLEX_TOKEN` | — | Plex account token. Sent only as the `X-Plex-Token` header on upstream requests; must be a long-lived account token. |
-| `HOST_PASSWORD` | — | Password a host must enter to add/switch to a Plex title. Compared by SHA-256 digest, never logged. |
+| `HOST_PASSWORD` | — | Server-only: required as the `x-host-password` header for `GET /plex/search`; never sent to the browser. |
 | `MAX_BITRATE_KBPS` | `3000` | Target transcode bitrate in kbps. |
 | `CACHE_MB` | `256` | Segment cache budget in MB; oldest segments evicted first over budget. |
 | `MAX_RESOLUTION` | *(optional)* | Cap the transcode resolution, e.g. `1280x720`. |
@@ -131,6 +131,6 @@ position is `time + (now - at)`, so a late joiner just computes it.
 - `lib/stream-session.js` one transcode session per room, playlist rewriting, 10 s keep-alive pings
 - `lib/roomClient.js` client-side room API wrapper
 - `components/HlsSyncedPlayer.jsx` the synced Plex (HLS) player
-- `components/SourcePicker.jsx` YouTube/Plex source picker (link, ID or search)
+- `components/SourcePicker.jsx` YouTube/Plex source picker (YouTube link / Plex link or ID)
 - `app/page.jsx` lobby; `app/[code]/page.jsx` room layout, chat, reconnect handling
 - `app/SyncedPlayer.jsx` the synced YouTube player

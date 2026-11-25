@@ -11,7 +11,7 @@ Tick as you go. Items marked (done) were already verified server-side in step 24
 - [ ] DevTools Network tab open in both (for T7)
 
 ## T1 — Create a Plex room (A)
-- [ ] Lobby → toggle **Plex**, enter host password + a Plex ID/link (or search, click a result)
+- [ ] Lobby → toggle **Plex**, enter a Plex ID or link
 - [ ] Create → lands on `/<code>`
 - [ ] **Title shows** next to the room code
 - [ ] Press play; video starts
