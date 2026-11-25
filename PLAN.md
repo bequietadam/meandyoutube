@@ -325,8 +325,11 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
 - **Reads:** —
 - **Writes:** `PLAN.md` (final statuses), `CONTEXT.md` (Plex decisions, committed here)
 - **Acceptance:** Build exits 0; the applicable checklist is complete; every step is DONE (or 25–27 SKIPPED under GATE A); the git log on `feat/plex-cc` shows one `step N: <title>` commit per step.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** `npm run build` exits 0. GATE A branch verified in code: no `seekTo`/`stream:restart` in
+  `lib/stream-session.js`/`lib/chat.js` (comments only), fresh Plex rooms get `{epoch:0, offset:0}` with epoch
+  continuing only via `video:change`, and `HlsSyncedPlayer.jsx` uses native controls (`video.controls = true`).
+  Steps 1–24 DONE, 25–27 SKIPPED (GATE A); one `step N` commit each on `feat/plex-cc` (+ step 8 fix, handoff); CONTEXT.md pruned to 100 lines and committed here.
 
 ## Cross-step notes
 - GATE A = Plex serves far-ahead segments itself (spec 3.3 row 1) → skip Stage 2: no `seekTo`/`stream:restart`, `epoch` stays 0, native controls. GATE B = build Stage 2 exactly as spec §7 writes it.

@@ -7,10 +7,9 @@ Since the Plex feature (branch `feat/plex-cc`) a room streams YouTube or one sha
 ## Architectural decisions
 - Socket + room state live in the module-level `store` in `lib/roomClient.js`, NOT in any component.
   The module survives Next.js client-side navigation, so lobby → `/<code>` keeps the same socket
-  and the stored join response (this fixes the old empty-page bug where the home component's
-  cleanup called `socket.disconnect()`).
-- The home page (`app/page.jsx`) is a pure lobby with no socket state. "Create a room" calls
-  `createRoom()` then `router.push("/<code>")`; the "Join" form just `router.push("/<code>")`.
+  and the stored join response.
+- The home page (`app/page.jsx`) is a pure lobby with no socket state: a `<SourcePicker>` for
+  create (→ `createRoom(me, source, hostPassword)` then `router.push("/<code>")`) and a join form.
 - The room page (`app/[code]/page.jsx`) mounts, loads identity, and calls `joinRoom(code, me)`;
   `joinRoom` short-circuits to the stored response if the room was just created.
 - `store.onRejoined` is the reconnect hook: the room page registers it to receive re-join results
@@ -21,21 +20,18 @@ Since the Plex feature (branch `feat/plex-cc`) a room streams YouTube or one sha
 - `<SyncedPlayer>` reads `socket` and `clockRef.current.offset`; `store.clock` keeps the ref
   shape `{ current: { offset } }`.
 - Local playback actions are reported client-side via the player's `onLocal` prop (action
-  "play"/"pause"/"seek" derived BEFORE overwriting `shared`); the log shows "You …" from `onLocal`
-  and "Name …" from `player:state`/`onRemote`; `apply()` (remote path) never calls `emit`, so no double lines.
+  "play"/"pause"/"seek" derived BEFORE overwriting `shared`); `apply()` (remote path) never `emit`s, so no double log lines.
 - Identity is client-owned: `lib/identity.js` generates `{ id, name, color }` once per browser
   (localStorage `meandyoutube-identity`) via WebCrypto with a `Math.random` fallback. The client
   `id` (8 chars) doubles as the user id for reconnects; the server's `randomUUID` is the fallback.
-- The stored session carries `{ code, name, userId, color }`; the reconnect re-join re-sends the color.
-- The lobby identity line is a plain `<p>`; the Create button is disabled until the identity loads (`!me`).
+  The stored session carries `{ code, name, userId, color }`; the reconnect re-join re-sends the color.
 - Identity loads in a mount-only (client-only) `useEffect` to avoid SSR hydration mismatch.
 
 ## Naming / API conventions
 - `lib/roomClient.js` exports: `store`, `getSocket()`, `createRoom(me, source, hostPassword)`,
   `joinRoom(code, me)`, `leaveRoom()`, `changeVideo(source, hostPassword)`, `searchPlex(q)`.
-- `store` shape: `{ socket, ready, clock: { current: { offset } }, session, joined, joining,
-  onRejoined, hostPassword }`; `joined` holds the last ack `{ ok, room, you, users, history, video, stream }`.
-  `hostPassword` is in memory only (never localStorage); `leaveRoom()` clears it.
+- `store` shape: `{ socket, ready, clock: { current: { offset } }, session, joined, joining, onRejoined,
+  hostPassword }`; `joined` holds the last join ack; `hostPassword` is in memory only (never localStorage).
 - `searchPlex(q)` sends `store.hostPassword` as the `x-host-password` header and returns a flat array of items
   (normalizing `{ items: [...] }`); the picker must sync `store.hostPassword` with the typed field before searching.
 - `store.onRejoined(res)` receives the full re-join ack, including `{ ok: false, error }`.
@@ -48,7 +44,7 @@ Since the Plex feature (branch `feat/plex-cc`) a room streams YouTube or one sha
 - `room:create { name, color?, source, hostPassword? }` -> ack `{ ok, room, you, users, history, video, stream }` | `{ ok:false, error }`
 - `room:join { room, name, userId?, color? }` -> ack as above
 - `room:leave`; `chat "text"` -> ack `{ ok }` | `{ ok:false, error }`; `player:update { playing, time }`
-- `video:change { source, hostPassword? }` -> ack `{ ok: true }` | `{ ok: false, error }` (rate-limited; shares chat's `sent` counter, 10 per 5s)
+- `video:change { source, hostPassword? }` -> ack `{ ok: true }` | `{ ok: false, error }` (rate-limited; shares chat's `sent` counter, 10 per 5s; async, re-checks room+user after the await)
 - `source = { kind: "youtube"|"plex", input }`; unknown `kind` is rejected cleanly.
 
 ### Socket events (server -> client)
@@ -56,12 +52,9 @@ Since the Plex feature (branch `feat/plex-cc`) a room streams YouTube or one sha
 - `presence { type: "joined"|"left", user, users }`
 - `player:state { playing, time, at, action, by }` (sent to everyone except the sender)
 - `video:changed { video, stream, by }` (broadcast to everyone INCLUDING the sender, via `io.to`)
-- `store.failReady` lets `connect_error` reject `store.ready` when no session exists; `joinRoom`
-  short-circuits on the stored code and dedupes by code (`store.joining`); `chat`/`presence` are NOT
-  wired in `roomClient` — the room page subscribes.
-- The room page registers `store.onRejoined` on mount but does NOT clear it in its own cleanup;
-  the lobby's mount `leaveRoom()` (which nulls `onRejoined`) handles that, and the room page's
-  fatal re-join path calls `leaveRoom()` before rendering the fatal state.
+- `store.failReady` rejects `store.ready` on `connect_error` with no session; `joinRoom`
+  short-circuits on the stored code and dedupes by code (`store.joining`); `chat`/`presence` are
+  NOT wired in `roomClient` — the room page subscribes.
 
 ## Video-switch decisions
 - A new video resets the room to paused at 0:00 (`{ …built, rev: prev.rev+1, playing: false, time: 0, at: Date.now() }`);
@@ -69,21 +62,10 @@ Since the Plex feature (branch `feat/plex-cc`) a room streams YouTube or one sha
 - `store.joined` is refreshed on `video:changed` (video + stream) so a player remount
   (keyed `${video.id}:${video.rev}`) does not resurrect the old video.
 - Late joiners/reconnects need no work: `enter()` already returns `room.video` (+ `room.stream`).
-- Accepted trade-off: a stray `player:update` from the old video can land right after a switch and
-  be applied to the new video (rare, harmless); optional follow-up is to include the video id in
-  `player:update` and drop mismatches server-side.
-- `video:change` reuses the chat handler's exact error strings and sits immediately after
-  `player:update` in `lib/chat.js`; it is async and re-checks room+user after the await.
 - `changeVideo(source, hostPassword)` is a standalone Promise (not on `emitWithTimeout`, which needs `me`):
   5s timeout, rejects "Not connected." when there is no socket, resolves on `{ ok: true }`.
 - The `video:changed` listener lives in `getSocket()` (refreshes `store.joined`); the room page
   subscribes for UI updates, like `chat`/`presence`.
-- Room page change-video UI: topbar "Change video" button toggles `changing`; the form is a
-  `<SourcePicker>` (lobby and room share it); `submitVideo` validates in the picker then
-  `await changeVideo(source, hostPassword)`; `onVideoChanged` updates `room.video`/`room.stream`.
-- Room page pre-fills `SourcePicker` `defaultHostPassword` from `store.hostPassword` (memory-only) for
-  Plex rooms, `null` otherwise; the topbar shows `room.video.title` for Plex; the log appends
-  "to <title>" when the new video has a `title`.
 
 ## Plex shared streaming (branch `feat/plex-cc`; plan: PLAN.md)
 - Data model: `room.video = { kind, id, title?, durationSec?, rev, playing, time, at }` (kind "youtube"|"plex");
@@ -97,6 +79,10 @@ Since the Plex feature (branch `feat/plex-cc`) a room streams YouTube or one sha
   first `index.m3u8`, playlist rewriting), `lib/plex-http.js` (`/plex/*` intercepted in `server.js` before Next).
   `stopRoom(code)` is a no-op for YouTube/unknown rooms; runs on room deletion (60 s timer), not on the last
   leave. Stage 1: no idle-stop while the room has users.
+- Transcode: `directStream=0` REQUIRED (directStream=1 is broken on this server: segments 404); identity
+  `X-Plex-Client-Identifier=meandyoutube` + `X-Plex-Product=meandyoutube` + `X-Plex-Platform=Web`
+  (a UUID + `X-Plex-Product: Plex for Web` → 400); health via `/ping` (`/status/health` is 404);
+  a 10 s keep-alive pinger is REQUIRED (Plex auto-kills idle transcodes in ~15–30 s).
 - Routes: `GET /plex/search?q=` (header `x-host-password`; 401 bad password, 503 unconfigured);
   `GET /plex/<room>/<epoch>/index.m3u8|pl?id=|seg?id=` → 404 non-Plex room/unknown id, 410 stale epoch.
 - Security: `HOST_PASSWORD` compared via `timingSafeEqual` on SHA-256 digests (throws on length
