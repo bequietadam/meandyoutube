@@ -331,6 +331,16 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED` / `SKIPPED`
   continuing only via `video:change`, and `HlsSyncedPlayer.jsx` uses native controls (`video.controls = true`).
   Steps 1–24 DONE, 25–27 SKIPPED (GATE A); one `step N` commit each on `feat/plex-cc` (+ step 8 fix, handoff); CONTEXT.md pruned to 100 lines and committed here.
 
+## Step 29 — `components/SourcePicker.jsx`: remove search + host password
+- **Goal:** Simplify the picker: props `{ onSubmit, busy, submitLabel }` (drop `defaultHostPassword`); Plex mode renders a single link/ID input (keep `parsePlexItem`); `onSubmit` emits only `{ source }` (no `hostPassword`); drop the `searchPlex`/`store` imports, all search state + JSX, and the host-password field.
+- **Reads:** `components/SourcePicker.jsx`
+- **Writes:** `components/SourcePicker.jsx`
+- **Acceptance:** No `searchPlex`/`store`/`password`/`results`/`searching`/`defaultHostPassword` references remain; `npm run build` exits 0.
+- **Status:** DONE
+- **Summary:** Rewrote `SourcePicker.jsx` (129 → 55 lines): props now `{ onSubmit, busy, submitLabel }`; Plex mode is a single link/ID input with
+  `parsePlexItem` validation; `onSubmit` emits only `{ source: { kind, input } }`. Dropped the `searchPlex`/`store` import, all search
+  state/JSX (`q`/`results`/`searching`/`searchSeq`/debounce/`select`), and the host-password field. `npm run build` exits 0.
+
 ## Cross-step notes
 - GATE A = Plex serves far-ahead segments itself (spec 3.3 row 1) → skip Stage 2: no `seekTo`/`stream:restart`, `epoch` stays 0, native controls. GATE B = build Stage 2 exactly as spec §7 writes it.
 - `epoch` starts at 0 and only increases; it continues across `video:change` (Plex→Plex: old epoch + 1) and never resets within a room's lifetime.

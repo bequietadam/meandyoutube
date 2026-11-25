@@ -32,8 +32,7 @@ Since the Plex feature (branch `feat/plex-cc`) a room streams YouTube or one sha
   `joinRoom(code, me)`, `leaveRoom()`, `changeVideo(source, hostPassword)`, `searchPlex(q)`.
 - `store` shape: `{ socket, ready, clock: { current: { offset } }, session, joined, joining, onRejoined,
   hostPassword }`; `joined` holds the last join ack; `hostPassword` is in memory only (never localStorage).
-- `searchPlex(q)` sends `store.hostPassword` as the `x-host-password` header and returns a flat array of items
-  (normalizing `{ items: [...] }`); the picker must sync `store.hostPassword` with the typed field before searching.
+- `searchPlex(q)` sends `store.hostPassword` as the `x-host-password` header; returns a flat item array (normalizes `{ items: [...] }`).
 - `store.onRejoined(res)` receives the full re-join ack, including `{ ok: false, error }`.
 - `leaveRoom()` is idempotent: safe to call with no socket/session.
 - Identity palette: 10 hex colors (#ef4444 #f97316 #eab308 #22c55e #14b8a6 #3b82f6 #8b5cf6 #ec4899 #f59e0b #6b7280);
@@ -94,7 +93,8 @@ Since the Plex feature (branch `feat/plex-cc`) a room streams YouTube or one sha
   `MAX_BITRATE_KBPS=3000`, `CACHE_MB=256` (256 MB ≈ 6 min at 3 Mbps; ~1.35 GB per viewer-hour).
 - Client: `lib/plex-parse.js` (`parsePlexItem`: bare id, app.plex.tv link, `/library/metadata/<id>`);
   `components/HlsSyncedPlayer.jsx` (delivered verbatim; movie vs video time; lazy hls.js; 410 → wait for
-  `stream:restart`); `components/SourcePicker.jsx` (lobby + change form); `searchPlex(q)` in `roomClient`.
+  `stream:restart`); `components/SourcePicker.jsx` (lobby + change form). Step 29: the picker emits only
+  `{ source }` (no `hostPassword`, no search) and no longer imports `roomClient`; `searchPlex(q)` stays in `roomClient`.
 - Gotchas: `player:update` must spread `room.video` (`{...prev, …}`) — the old rebuild dropped
   `kind`/`rev`/`title`; Plex seek targets clamp to `[0, durationSec]`; `HlsSyncedPlayer`'s `room` prop is
   the lowercase room code.
