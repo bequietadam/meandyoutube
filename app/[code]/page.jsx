@@ -133,7 +133,7 @@ export default function RoomPage() {
     setDraft("");
   };
 
-  const submitVideo = async ({ source }) => {
+  const submitVideo = async (source) => {
     setError("");
     setSwitching(true);
     try {

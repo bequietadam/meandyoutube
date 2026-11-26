@@ -72,8 +72,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED`
 - **Reads:** `app/[code]/page.jsx`, `components/SourcePicker.jsx`
 - **Writes:** `app/[code]/page.jsx`
 - **Acceptance:** The change form renders exactly one source input; `changeVideo` is called with a plain string; no user-visible string literal contains "Plex" (the `kind === "plex"` branch and the `HlsSyncedPlayer` wiring stay); `npm run build` exits 0.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** `submitVideo(source)` now takes the picker's raw string directly (no object
+  destructure) and passes it verbatim to `changeVideo`; the `kind === "plex"` title branch and
+  `HlsSyncedPlayer` wiring are untouched. Change form renders one input; `npm run build` exits 0.
 
 ## Step 6 — Remove `GET /plex/search` and the host-password gate
 - **Goal:** Delete the `GET /plex/search` branch from `handlePlexRequest` in `lib/plex-http.js` along with `hostPasswordOk` and the now-unused crypto imports, leaving the stream routes unchanged.
