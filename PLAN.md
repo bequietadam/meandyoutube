@@ -82,8 +82,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED`
 - **Reads:** `lib/plex-http.js`
 - **Writes:** `lib/plex-http.js`
 - **Acceptance:** `node --check lib/plex-http.js` passes; `grep -n "search\|HOST_PASSWORD\|hostPasswordOk\|createHash\|timingSafeEqual" lib/plex-http.js` returns nothing; with the server running, `curl -s http://localhost:3001/plex/search?q=test` returns 404 and `curl -s -o /dev/null -w '%{http_code}' http://localhost:3001/plex/no-such-room/0/index.m3u8` returns 404 (stream routing intact).
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Dropped the `GET /plex/search` branch, `hostPasswordOk`, the `createHash`/`timingSafeEqual` imports (plus the
+  now-unused `./plex.js` import) and the host-password header note. Stream routes unchanged: both curls 404,
+  `node --check` OK; grep clean except one `url.searchParams` false positive in the untouched stream routes.
 
 ## Step 7 — Remove `search` from `lib/plex.js`
 - **Goal:** Delete the `search` function (and any helper it uniquely used) from `lib/plex.js`, keeping `getItem`, `isConfigured`, and the rest of the API client.
