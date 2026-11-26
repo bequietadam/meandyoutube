@@ -62,8 +62,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED`
 - **Reads:** `app/page.jsx`, `components/SourcePicker.jsx`
 - **Writes:** `app/page.jsx`
 - **Acceptance:** `grep -in plex app/page.jsx` returns nothing; the create handler sends `room:create` with `source` as the raw string; the lobby renders exactly one source input; `npm run build` exits 0.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Lobby `create` now takes the picker's raw string (no object destructure) and passes it
+  to `createRoom`; lede no longer mentions Plex (now "Pick a YouTube link or video ID"). Lobby
+  renders exactly one source input; `grep -in plex app/page.jsx` empty; `npm run build` exits 0.
 
 ## Step 5 — Room page: single source field
 - **Goal:** Point the room's change-video form in `app/[code]/page.jsx` at the new single-field picker and pass its plain string to `changeVideo`, keeping the server-driven `kind`-based player render and title display.
