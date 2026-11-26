@@ -52,8 +52,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED`
 - **Reads:** `components/SourcePicker.jsx`
 - **Writes:** `components/SourcePicker.jsx`
 - **Acceptance:** The file has exactly one `<input`, no `parseVideoId`/`parsePlexItem` imports, no `kind` in the emitted payload, and `grep -in plex components/SourcePicker.jsx` returns nothing; `npm run build` exits 0.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Toggle and both inputs replaced by one text field labeled "YouTube link or video ID"
+  that emits the raw string via `onSubmit` (empty input is a no-op; no client validation, no
+  `kind`, no Plex mention anywhere in the file). `npm run build` exits 0; committed on `feat/plex-cc`.
 
 ## Step 4 — Lobby page: single source field
 - **Goal:** Point the lobby create form in `app/page.jsx` at the new single-field picker, pass its plain string as `source` to `createRoom`, and remove the Plex mention from the lede text.
