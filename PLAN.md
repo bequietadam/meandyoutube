@@ -92,8 +92,11 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED`
 - **Reads:** `lib/plex.js`
 - **Writes:** `lib/plex.js`
 - **Acceptance:** `node --check lib/plex.js` passes; `grep -n "search" lib/plex.js` returns nothing; `node --input-type=module -e "import * as p from './lib/plex.js'; console.log(typeof p.getItem, p.isConfigured())"` prints `function false` (or `true` when configured).
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Deleted `search` plus its unique helpers (`playableItems`, `SEARCH_LIMIT`,
+  `SEARCH_CAP`); `getItem`, `isConfigured`, `transcodeUrl`, `fetchUpstream`, `stopTranscode`,
+  `pingTranscode` untouched. `node --check` OK, `grep -n "search"` empty, clean-env import
+  prints `function false`; committed on `feat/plex-cc`.
 
 ## Step 8 — `globals.css`: drop dead picker styles
 - **Goal:** Remove the now-unused source-toggle and search-results styles (`.source-toggle`, `.search-results`) from `app/globals.css`, leaving every other rule (including `.title`) untouched.
