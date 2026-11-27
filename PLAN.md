@@ -103,8 +103,10 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED`
 - **Reads:** `app/globals.css`
 - **Writes:** `app/globals.css`
 - **Acceptance:** `grep -n "source-toggle\|search-results" app/globals.css` returns nothing; no other CSS rule changed; `npm run build` exits 0.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** Dropped the whole `/* Source picker */` block (`.source-toggle`,
+  `.source-toggle button/.active`, `.search-results`, `.search-results button/:hover`)
+  from `app/globals.css`; no other rule touched. Grep clean; `npm run build` exits 0.
 
 ## Cross-step notes
 - `lib/roomClient.js` needs no edit: `createRoom(me, source)` / `changeVideo(source)` pass

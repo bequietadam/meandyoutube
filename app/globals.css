@@ -31,14 +31,6 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:tra
 .joinrow input{font-family:ui-monospace,Menlo,monospace}
 .room .topbar .joinrow {width: 100%;}
 
-/* Source picker */
-.source-toggle{display:flex;gap:8px}
-.source-toggle button{flex:1}
-.source-toggle .active{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600}
-.search-results{list-style:none;margin:0;padding:6px;display:grid;gap:4px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
-.search-results button{display:block;width:100%;text-align:left;border:0;border-radius:8px;padding:8px 12px;font-size:.9rem}
-.search-results button:hover{background:var(--card)}
-
 /* Room */
 .room{width:min(1240px,100%);display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
 .topbar{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:32px;padding:12px 16px;flex-wrap:wrap}
