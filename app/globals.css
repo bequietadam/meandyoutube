@@ -15,10 +15,11 @@
   --color-text: #1A2129;
   --color-muted: #5C666D;
   --color-line: #D5DAD6;
-  /* step 17 (EXPERIMENT, user round 4): try the DARK teal in light mode. Ink flips
-     to the dark theme's #0B0F11 — white on #2DD4BF is ~1.9:1 (illegible). */
-  --color-accent: #2DD4BF;
-  --color-accent-ink: #0B0F11;
+  /* step 17: light accent = USER PICK rgb(1,100,108) = #01646C (2026-12-20),
+     replacing locked #0F766E. The same-day #2DD4BF experiment was reverted;
+     ink stays #FFFFFF (white on #01646C = ~6.9:1). */
+  --color-accent: #01646C;
+  --color-accent-ink: #FFFFFF;
   --color-ok: #15803D;
   --color-danger: #B3261E;
 
