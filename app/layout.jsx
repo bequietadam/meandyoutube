@@ -1,5 +1,4 @@
 import localFont from "next/font/local";
-import Script from "next/script";
 import "./globals.css";
 
 const cousine = localFont({
@@ -41,7 +40,10 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${cousine.variable} ${atkinson.variable}`} suppressHydrationWarning>
       <head>
-        <Script id="theme-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* Zero-FOUC guard: raw synchronous inline script (NOT next/script —
+            beforeInteractive serializes into the async __next_s queue and can
+            run after first paint). Sets data-theme before any CSS applies. */}
+        <script id="theme-init" dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>{children}</body>
     </html>
