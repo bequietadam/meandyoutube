@@ -33,11 +33,14 @@ const TICK_HEIGHTS = [5, 7, 4, 9, 6, 11, 7, 5, 10, 4, 8, 6, 12, 5, 9, 7, 4, 8, 1
 const roomCss = `
 .shell{max-width:1060px;margin:0 auto;padding:20px 20px 30px;display:flex;flex-direction:column;gap:12px}
 
-.card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:10px;box-shadow:var(--card-shadow)}
+/* step 16: theme transition — surface/border fade at .25s, shadow trails by half (.125s) */
+.card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:10px;box-shadow:var(--card-shadow);
+  transition:background-color .25s linear,border-color .25s linear,box-shadow .25s linear .125s}
 .brackets{position:relative}
 /* step 15: theme-aware brackets — accent tint in light, white in dark (user decision on step-14 caveat) */
 .brackets::before,.brackets::after{content:"";position:absolute;width:12px;height:12px;
-  border-color:color-mix(in srgb,var(--color-accent) 66%,transparent);border-style:solid;pointer-events:none;z-index:6}
+  border-color:color-mix(in srgb,var(--color-accent) 66%,transparent);border-style:solid;pointer-events:none;z-index:6;
+  transition:border-color .25s linear}
 [data-theme="dark"] .brackets::before,[data-theme="dark"] .brackets::after{border-color:#FFFFFF}
 @media (prefers-color-scheme: dark){:root:not([data-theme]) .brackets::before,:root:not([data-theme]) .brackets::after{border-color:#FFFFFF}}
 .brackets::before{top:9px;left:9px;border-width:2px 0 0 2px}
@@ -106,7 +109,8 @@ const roomCss = `
 /* ---- video stage (step 7) ---- */
 .stage{position:relative;aspect-ratio:16/9;background:#000;
   background-image:repeating-linear-gradient(0deg,transparent 0 2px,rgba(255,255,255,.028) 2px 3px);
-  border:1px solid var(--color-line);border-radius:10px;overflow:hidden;box-shadow:var(--card-shadow)}
+  border:1px solid var(--color-line);border-radius:10px;overflow:hidden;box-shadow:var(--card-shadow);
+  transition:border-color .25s linear,box-shadow .25s linear .125s}
 
 /* the synced players render a .host (+ conditional .tap/.stage-loading/.stage-error);
    the old stage/host sizing CSS was dropped in step 1, so restore it here: the host

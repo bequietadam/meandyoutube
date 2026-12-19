@@ -90,7 +90,9 @@ body{
   color:var(--color-text);
   font:16px/1.5 var(--font-body),system-ui,-apple-system,'Segoe UI',sans-serif;
   -webkit-font-smoothing:antialiased;
-  transition:background-color .15s linear,color .15s linear;
+  /* step 16: theme fade slowed .15s→.25s (user: "a little aggressive"); shadow
+     surfaces (.card/.stage in the page CSS) trail by half the duration */
+  transition:background-color .25s linear,color .25s linear;
 }
 
 ::selection{background:color-mix(in srgb, var(--color-accent) 28%, transparent)}
