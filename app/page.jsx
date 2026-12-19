@@ -17,8 +17,9 @@ const lobbyCss = `
 
 .card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:10px;box-shadow:var(--card-shadow)}
 .brackets{position:relative}
+/* step 14: corner brackets white per user feedback (was accent 66% mix) */
 .brackets::before,.brackets::after{content:"";position:absolute;width:12px;height:12px;
-  border-color:color-mix(in srgb,var(--color-accent) 66%,transparent);border-style:solid;pointer-events:none;z-index:6}
+  border-color:#FFFFFF;border-style:solid;pointer-events:none;z-index:6}
 .brackets::before{top:9px;left:9px;border-width:2px 0 0 2px}
 .brackets::after{bottom:9px;right:9px;border-width:0 2px 2px 0}
 
@@ -26,7 +27,8 @@ const lobbyCss = `
 .lobby{width:min(560px,100%);margin:0 auto;padding:20px 24px;display:grid;grid-template-columns:1fr;gap:11px}
 
 .logoblock{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
-.logo{margin:0;font-family:var(--font-mono);font-weight:700;font-size:1.7rem;line-height:1.15;letter-spacing:-.02em;
+/* step 14: wordmark must not use the mono font — Atkinson Hyperlegible body font instead */
+.logo{margin:0;font-family:var(--font-body);font-weight:700;font-size:1.7rem;line-height:1.15;letter-spacing:-.02em;
   display:inline-flex;align-items:baseline}
 .logo b{font-weight:700}
 .logo i{font-weight:400;font-style:normal}
@@ -38,7 +40,9 @@ const lobbyCss = `
 
 .lede{margin:0;color:var(--color-muted);font-size:1.06rem}
 
-.you{margin:0;font-family:var(--font-mono);font-weight:500;font-size:.88rem;line-height:1.4;color:var(--color-muted);
+/* step 14: 13px bottom margin adds one text line of space between the "› You are:" identity
+   line and the SourcePicker label (11px grid gap + 13px = 24px ≈ one body-text line) */
+.you{margin:0 0 13px;font-family:var(--font-mono);font-weight:500;font-size:.88rem;line-height:1.4;color:var(--color-muted);
   letter-spacing:.02em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .you .pfx{color:var(--color-accent);font-size:.95rem;line-height:1}
 .you .name{font-weight:700;color:color-mix(in srgb,var(--user-color) 45%,var(--color-text))}
@@ -58,7 +62,10 @@ const lobbyCss = `
   background:var(--color-bg);padding:0 12px;flex:1;min-height:48px;transition:border-color .14s,box-shadow .14s}
 .xpnd:hover{border-color:color-mix(in srgb,var(--color-accent) 40%,var(--color-line))}
 .xpnd:focus-within{border-color:var(--color-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 35%,transparent)}
-.xpnd .caret{width:2px;height:22px;background:var(--color-accent);flex:none;animation:blink 1s steps(2,start) infinite}
+/* step 14: nudge the blinking caret bar 1px up (position, not margin — flex re-centering
+   would halve the shift) so it reads optically centered; its ink center sat 1.5px below the
+   uppercase text's optical center and edge rasterization read as ~1px extra space above */
+.xpnd .caret{width:2px;height:22px;background:var(--color-accent);flex:none;position:relative;top:-1px;animation:blink 1s steps(2,start) infinite}
 @keyframes blink{to{visibility:hidden}}
 .xpnd input{border:0;background:none;padding:10px;width:100%;min-width:0;color:var(--color-text);
   font-family:var(--font-mono);font-weight:600;font-size:1.05rem;letter-spacing:.12em;text-transform:uppercase;

@@ -35,8 +35,9 @@ const roomCss = `
 
 .card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:10px;box-shadow:var(--card-shadow)}
 .brackets{position:relative}
+/* step 14: corner brackets white per user feedback (was accent 66% mix) */
 .brackets::before,.brackets::after{content:"";position:absolute;width:12px;height:12px;
-  border-color:color-mix(in srgb,var(--color-accent) 66%,transparent);border-style:solid;pointer-events:none;z-index:6}
+  border-color:#FFFFFF;border-style:solid;pointer-events:none;z-index:6}
 .brackets::before{top:9px;left:9px;border-width:2px 0 0 2px}
 .brackets::after{bottom:9px;right:9px;border-width:0 2px 2px 0}
 
