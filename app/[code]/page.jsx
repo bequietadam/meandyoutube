@@ -24,11 +24,12 @@ const fmt = (t) => {
 // Stage tick strip — locked height pattern (mockup v5-refined-a, PLAN-ui.md step 7).
 const TICK_HEIGHTS = [5, 7, 4, 9, 6, 11, 7, 5, 10, 4, 8, 6, 12, 5, 9, 7, 4, 8, 10, 6, 5, 11, 7, 9, 4, 8, 6, 10];
 
-// v5 "restrained" room styles — PLAN-ui.md step 6 (topbar) + step 7 (stage). Values
-// extracted from ui-research/mockups/v5-refined-a.html (topbar/strip/sig + stage
-// sections) plus the lobby's bracket + theme-toggle mechanics from app/page.jsx.
-// The room route never receives the lobby <style>, so everything the topbar/stage
-// render is self-contained here; sidebar styles land in step 8.
+// v5 "restrained" room styles — PLAN-ui.md step 6 (topbar) + step 7 (stage) +
+// step 8 (sidebar). Values extracted from ui-research/mockups/v5-refined-a.html
+// (topbar/strip/sig + stage + sidebar sections) plus the lobby's bracket +
+// theme-toggle mechanics from app/page.jsx. The room route never receives the
+// lobby <style>, so everything the topbar/stage/sidebar render is self-contained
+// here. The sidebar deliberately gets NO corner brackets and NO scanlines.
 const roomCss = `
 .shell{max-width:1060px;margin:0 auto;padding:20px 20px 30px;display:flex;flex-direction:column;gap:12px}
 
@@ -151,6 +152,67 @@ const roomCss = `
 .stage .stage-error{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;
   max-width:80%;text-align:center;font-size:.9rem;line-height:1.45;color:#E7ECEE;pointer-events:none;
   background:rgba(0,0,0,.78);border:1px solid var(--color-line);border-radius:8px;padding:10px 14px}
+
+/* ---- sidebar: roster + chat (step 8) ---- */
+/* locked design: NO corner brackets and NO scanlines on the sidebar.
+   Contrast recipe (locked, verified): user-colored text = 45% toward
+   var(--color-text); chip borders stay full-alpha var(--c). */
+.sidebar{display:flex;flex-direction:column;height:min(640px,calc(100vh - 100px));min-height:360px;overflow:hidden}
+
+/* section labels — mono uppercase, NO "›" chevrons (chevrons are lobby-only) */
+.sidehead{margin:0;padding:11px 16px 7px;font-family:var(--font-mono);font-size:.72rem;font-weight:600;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--color-muted)}
+
+/* roster — ul/li so list semantics survive; chip = locked v5 recipe */
+.people{list-style:none;margin:0;padding:2px 16px 12px;display:flex;gap:6px;flex-wrap:wrap;
+  border-bottom:1px solid var(--color-line)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:.74rem;font-weight:500;line-height:1;
+  padding:6px 10px;border-radius:4px;border:1px solid var(--c);
+  background:color-mix(in srgb,var(--c) 10%,var(--color-surface));
+  color:color-mix(in srgb,var(--c) 45%,var(--color-text))}
+.chip .dot{width:6px;height:6px;border-radius:50%;background:var(--c);flex:none;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 20%,transparent)}
+
+/* chat log */
+.log{list-style:none;margin:0;padding:14px 16px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:85%;padding:8px 12px;border-radius:10px;background:var(--color-raise);align-self:flex-start}
+/* own bubble = hardcoded hex (locked) — NOT an accent-tint mix */
+.msg.mine{align-self:flex-end;background:#dbe7fb}
+[data-theme="dark"] .msg.mine{background:#1a2c42}
+@media (prefers-color-scheme:dark){:root:not([data-theme]) .msg.mine{background:#1a2c42}}
+/* monofont meta row */
+.meta{display:flex;gap:8px;align-items:baseline;font-family:var(--font-mono);font-size:.72rem}
+.meta b{font-weight:700;color:color-mix(in srgb,var(--c) 45%,var(--color-text))}
+.meta time{color:var(--color-muted);font-variant-numeric:tabular-nums}
+.msg p{margin:4px 0 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.event,.empty{align-self:center;color:var(--color-muted);font-size:.82rem;text-align:center;padding:2px 0}
+
+.banner{margin:0;padding:8px 16px;font-size:.85rem;text-align:center;border-bottom:1px solid var(--color-line);
+  background:color-mix(in srgb,var(--color-accent) 10%,var(--color-surface));color:var(--color-text)}
+
+/* error text — layout only; the danger color lands in step 9 (--color-danger) */
+.error{margin:0;font-size:.88rem}
+.error.pad{padding:0 16px 10px}
+
+/* composer */
+.composer{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--color-line)}
+.composer input{flex:1;min-width:0;min-height:40px;padding:0 12px;font-family:var(--font-mono);font-size:.86rem;
+  color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-line);border-radius:7px;
+  transition:border-color .14s,box-shadow .14s}
+.composer input::placeholder{color:var(--color-muted)}
+.composer input:hover{border-color:color-mix(in srgb,var(--color-accent) 45%,var(--color-line))}
+.composer input:focus-visible{outline:none;border-color:var(--color-accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 35%,transparent)}
+.composer .primary{min-height:40px;padding:0 16px;font-family:var(--font-mono);font-weight:700;font-size:.84rem;
+  line-height:1;letter-spacing:.03em;cursor:pointer;border-radius:7px;border:1px solid var(--color-accent);
+  background:var(--color-accent);color:var(--color-accent-ink);
+  transition:transform .14s,box-shadow .14s,opacity .14s}
+.composer .primary:hover:not(:disabled){transform:translateY(-1px);
+  box-shadow:0 6px 18px color-mix(in srgb,var(--color-accent) 35%,transparent)}
+.composer .primary:active:not(:disabled){transform:translateY(0)}
+.composer .primary:focus-visible{outline:none;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 35%,transparent)}
+.composer .primary:disabled{opacity:.5;cursor:default}
 
 @media (max-width:900px){.stage{aspect-ratio:16/10}}
 
@@ -418,17 +480,20 @@ export default function RoomPage() {
           </div>
         </div>
 
-        <aside className="sidebar card">
+        <aside className="sidebar card" aria-label="Sidebar">
           {!connected && <p className="banner" role="status">Connection lost. Reconnecting…</p>}
 
-          <div className="people" aria-label="People in this room">
+          <p className="sidehead">People</p>
+          <ul className="people" role="list">
             {users.map((u) => (
-              <span key={u.id} className="chip" style={{ "--c": u.color || tint(u.id) }}>
+              <li key={u.id} className="chip" style={{ "--c": u.color || tint(u.id) }}>
+                <i className="dot" aria-hidden="true" />
                 {u.name}{u.id === room.you.id ? " (you)" : ""}
-              </span>
+              </li>
             ))}
-          </div>
+          </ul>
 
+          <p className="sidehead">Chat <span className="cnt">{items.length}</span></p>
           <ol className="log" aria-live="polite">
             {items.length === 0 && <li className="empty">It’s quiet. Say something to start the conversation.</li>}
             {items.map((m) =>
@@ -437,20 +502,22 @@ export default function RoomPage() {
               ) : (
                 <li key={m.id} className={`msg ${m.from.id === room.you.id ? "mine" : ""}`}>
                   <div className="meta">
-                    <b style={{ color: m.from.color || tint(m.from.id) }}>{m.from.name}</b>
+                    <b style={{ "--c": m.from.color || tint(m.from.id) }}>{m.from.name}</b>
                     <time>{time(m.ts)}</time>
                   </div>
                   <p>{m.text}</p>
                 </li>
               )
             )}
-            <div ref={endRef} />
           </ol>
+          {/* scroll anchor — OUTSIDE the <ol> so the list itself never auto-scrolls
+              internally; the effect scrolls this anchor into view on new items */}
+          <div ref={endRef} />
 
           {error && <p role="alert" className="error pad">{error}</p>}
 
           <form onSubmit={send} className="composer">
-            <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={1000} placeholder="Write a message" autoComplete="off" />
+            <input aria-label="Message" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={1000} placeholder="Write a message" autoComplete="off" />
             <button className="primary" disabled={!draft.trim() || !connected}>Send</button>
           </form>
         </aside>
