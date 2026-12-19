@@ -6,6 +6,7 @@ import Link from "next/link";
 import SyncedPlayer from "../../components/SyncedPlayer.jsx";
 import HlsSyncedPlayer from "../../components/HlsSyncedPlayer.jsx";
 import SourcePicker from "../../components/SourcePicker.jsx";
+import ThemeToggle from "../../components/ThemeToggle.jsx";
 import { loadOrCreateIdentity } from "../../lib/identity.js";
 import { getSocket, joinRoom, leaveRoom, changeVideo, store } from "../../lib/roomClient.js";
 
@@ -187,6 +188,7 @@ export default function RoomPage() {
     <main className="shell">
       <div className="room">
         <header className="topbar card">
+          <ThemeToggle />
           <div className="info">
             {!changing ? <>
             <button className="code" title="Copy room code" onClick={() => copy("code", room.code)}>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { loadOrCreateIdentity } from "../lib/identity.js";
 import { createRoom, leaveRoom } from "../lib/roomClient.js";
 import SourcePicker from "../components/SourcePicker.jsx";
+import ThemeToggle from "../components/ThemeToggle.jsx";
 
 export default function Home() {
   const router = useRouter();
@@ -42,6 +43,7 @@ export default function Home() {
     <main className="shell">
       <section className="lobby card">
         <h1><b>me&you</b><i>tube</i></h1>
+        <ThemeToggle />
         <p className="lede">Pick a YouTube link or video ID, share the room code, and watch in sync. No accounts. Rooms disappear when everyone leaves.</p>
 
         {me && <p>You are: <b style={{ color: me.color }}>{me.name}</b></p>}
