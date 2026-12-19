@@ -94,3 +94,27 @@ body{
 }
 
 ::selection{background:color-mix(in srgb, var(--color-accent) 28%, transparent)}
+
+/* ---- step 11: global focus-visible + reduced-motion gating ---- */
+
+/* Locked focus ring for every interactive element: 3px accent at 35%
+   (var(--color-accent) is this repo's accent token). Page-level rules from
+   steps 5–10 are more specific and win where they exist; this is the safety
+   net for controls that lack a page-level rule. */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible{
+  outline:none;
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+/* Gate ALL motion on prefers-reduced-motion: kills keyframe animations
+   (caret blink, livedot pulse, wordmark caret pulse, blink caret) and the
+   decorative hover/theme transitions. Nothing relies on a transition for
+   correctness — they only smooth color/background/transform/shadow states. */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

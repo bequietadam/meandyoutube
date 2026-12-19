@@ -163,7 +163,9 @@ const roomCss = `
    turns it into the toggle handle for the 48px bottom-sheet peek */
 .grabber{display:none;width:100%;height:48px;min-height:44px;flex:none;align-items:center;justify-content:center;
   background:transparent;border:0;padding:0;cursor:pointer}
-.grabber::before{content:"";width:36px;height:4px;border-radius:2px;background:var(--color-muted)}
+.grabber::before{content:"";width:36px;height:4px;border-radius:2px;background:var(--color-muted);
+  transition:background .14s}
+.grabber:hover::before{background:color-mix(in srgb,var(--color-accent) 45%,var(--color-muted))}
 .grabber:focus-visible{outline:none;
   box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 35%,transparent)}
 
@@ -201,6 +203,20 @@ const roomCss = `
 /* error text — danger token (step 9): theme-aware red via var(--color-danger) */
 .error{margin:0;font-size:.88rem;color:var(--color-danger)}
 .error.pad{padding:0 16px 10px}
+
+/* fatal-branch "Back to home" button (rendered inside .lobby.card) — locked
+   join-button recipe (step 5): mono 700, hover tint + translateY(-1px),
+   active translateY(0), focus-visible 35% accent ring */
+.lobby .primary{font-family:var(--font-mono);font-weight:700;font-size:.9rem;line-height:1;letter-spacing:.06em;
+  cursor:pointer;min-height:48px;padding:0 22px;border-radius:8px;border:1px solid var(--color-line);
+  background:transparent;color:var(--color-text);
+  transition:background .14s,border-color .14s,color .14s,transform .14s}
+.lobby .primary:hover{background:color-mix(in srgb,var(--color-accent) 12%,transparent);
+  border-color:color-mix(in srgb,var(--color-accent) 45%,var(--color-line));color:var(--color-accent);
+  transform:translateY(-1px)}
+.lobby .primary:active{transform:translateY(0)}
+.lobby .primary:focus-visible{outline:none;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 35%,transparent)}
 
 /* composer */
 .composer{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--color-line)}
@@ -271,7 +287,11 @@ export default function RoomPage() {
   const [sheetOpen, setSheetOpen] = useState(false); // mobile bottom sheet (step 10)
 
   useEffect(() => { setMe(loadOrCreateIdentity()); }, []);
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [items]);
+  useEffect(() => {
+    // step 11: gate smooth auto-scroll on prefers-reduced-motion (fall back to instant)
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    endRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+  }, [items]);
 
   const applyJoined = (res) => {
     setRoom({ code: res.room, you: res.you, video: res.video, stream: res.stream });
