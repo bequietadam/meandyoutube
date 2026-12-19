@@ -164,6 +164,13 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED`
 - **Status:** DONE
 - **Summary:** Commit `2646c95` ("step 16: theme transition — slower fade (.15s→.25s), shadow trails by half (.125s delay)") — exactly 3 files. Build PASS; dev server killed before build, restarted clean and LEFT RUNNING on :3001. Verified: served `/` HTML contains the new `.card` + brackets transitions; `.next/static/chunks/app/[code]/page.js` contains the stage transition; `layout.css` contains the `.25s` body fade; `/DEMO` → 200 (fatal-branch baseline unchanged). Live check left to the user on :3001 (theme toggle AUTO→LIGHT→DARK).
 
+## Step 17 — Light accent: user pick `#01646C` (2026-12-20, user feedback round 4)
+- **Goal:** Replace the locked light-mode accent `#0F766E`. User first asked to try the dark theme's teal (`#2DD4BF`, experiment commit `7c0073d`, ink flipped to `#0B0F11`), then rejected it: *"revert this, and just make the light color this one: rgb(1, 100, 108)"*.
+- **Writes:** `app/globals.css` — light `:root` block only: `--color-accent: #01646C` (= rgb(1,100,108)); `--color-accent-ink: #FFFFFF` (restored — white on #01646C ≈ 6.9:1). Dark block + system-dark fallback untouched (#2DD4BF/#0B0F11).
+- **Contrast:** accent-as-text on light bg ≈ 6.4:1 (old #0F766E was ≈ 5:1) — the pick IMPROVES text contrast; decorative uses unchanged in character.
+- **Acceptance:** served `layout.css` shows `#01646C` in the light block + `#2DD4BF` in both dark blocks; no other file references the old value; `prefers-reduced-motion`/theme contract untouched.
+- **Status:** DONE — commit `96c9073` ("step 17: light accent → #01646C rgb(1,100,108) (user pick; reverts #2DD4BF experiment)"). HMR-verified on :3001 (dev server left running; no rebuild — token-only change). The "locked palette" now reads: light accent `#01646C` (user decision 2026-12-20, supersedes #0F766E), dark accent `#2DD4BF` (locked).
+
 ## Cross-step notes
 
 - Contrast recipe is locked and verified: user colors **45%** toward `var(--color-text)` for text (5.78/5.02/5.76/4.74 in both themes). The mockup's 60% mix and the audit's 65% proposal are both rejected — do not "improve" them.
