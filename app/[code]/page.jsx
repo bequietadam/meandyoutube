@@ -21,6 +21,88 @@ const fmt = (t) => {
   return `${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${String(s).padStart(2, "0")}`;
 };
 
+// v5 "restrained" room styles — PLAN-ui.md step 6 (topbar section only). Values
+// extracted from ui-research/mockups/v5-refined-a.html (topbar/strip/sig sections)
+// plus the lobby's bracket + theme-toggle mechanics from app/page.jsx. The room
+// route never receives the lobby <style>, so everything the topbar renders is
+// self-contained here; stage/sidebar styles land in steps 7–8.
+const roomCss = `
+.shell{max-width:1060px;margin:0 auto;padding:20px 20px 30px;display:flex;flex-direction:column;gap:12px}
+
+.card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:10px;box-shadow:var(--card-shadow)}
+.brackets{position:relative}
+.brackets::before,.brackets::after{content:"";position:absolute;width:12px;height:12px;
+  border-color:color-mix(in srgb,var(--color-accent) 66%,transparent);border-style:solid;pointer-events:none;z-index:6}
+.brackets::before{top:9px;left:9px;border-width:2px 0 0 2px}
+.brackets::after{bottom:9px;right:9px;border-width:0 2px 2px 0}
+
+.room{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;align-items:start}
+
+/* ---- room topbar (step 6) ---- */
+.topbar{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:12px 16px;background-image:repeating-linear-gradient(0deg,transparent 0 2px,var(--scan) 2px 3px)}
+
+.strip{display:flex;align-items:center;gap:11px;flex-wrap:wrap;flex:1;min-width:240px;
+  font-family:var(--font-mono);font-size:.82rem;letter-spacing:.05em;font-variant-numeric:tabular-nums}
+
+.livedot{width:8px;height:8px;border-radius:50%;background:var(--color-ok);flex:none;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--color-ok) 20%,transparent),
+    0 0 8px color-mix(in srgb,var(--color-ok) 70%,transparent);
+  animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.72)}}
+
+/* transponder code button — uppercase via CSS only; the real value is what gets copied */
+.strip .code{font-family:var(--font-mono);font-weight:700;font-size:.98rem;line-height:1;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--color-text);background:none;border:0;padding:2px 0;cursor:pointer;
+  transition:color .14s}
+.strip .code:hover{color:var(--color-accent)}
+.strip .code:focus-visible{outline:none;border-radius:3px;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 35%,transparent)}
+
+.strip .data{color:var(--color-muted);white-space:nowrap}
+
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:14px;margin-left:auto;padding-left:10px;
+  border-left:1px solid var(--color-line)}
+.sig i{width:3px;border-radius:1px;background:color-mix(in srgb,var(--color-accent) 75%,transparent)}
+.sig i:nth-child(1){height:5px}
+.sig i:nth-child(2){height:7px}
+.sig i:nth-child(3){height:9px}
+.sig i:nth-child(4){height:11px}
+.sig i:nth-child(5){height:13px;opacity:.3}
+
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.actions button{font-family:var(--font-mono);font-weight:600;font-size:.84rem;line-height:1;letter-spacing:.03em;
+  cursor:pointer;min-height:40px;padding:0 13px;border-radius:6px;border:1px solid var(--color-line);
+  background:transparent;color:var(--color-text);
+  transition:background .14s,border-color .14s,color .14s,transform .14s}
+.actions button:hover{background:color-mix(in srgb,var(--color-accent) 10%,transparent);
+  border-color:color-mix(in srgb,var(--color-accent) 45%,var(--color-line));color:var(--color-accent);
+  transform:translateY(-1px)}
+.actions button:active{transform:translateY(0)}
+.actions button:focus-visible{outline:none;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 35%,transparent)}
+
+/* collapsible "change video" source region — always in the DOM (empty when
+   collapsed) so aria-controls="change-video-panel" is never a dangling ref */
+.sourcepanel{flex-basis:100%;display:grid;gap:10px}
+
+/* theme toggle — same styling as the lobby's (app/page.jsx) */
+.theme-toggle{font-family:var(--font-mono);font-weight:600;font-size:.72rem;line-height:1;letter-spacing:.08em;
+  padding:9px 12px;border-radius:5px;border:1px solid var(--color-line);background:var(--color-surface);
+  color:var(--color-muted);cursor:pointer;transition:color .14s,border-color .14s,transform .14s}
+.theme-toggle:hover{color:var(--color-accent);
+  border-color:color-mix(in srgb,var(--color-accent) 45%,var(--color-line));transform:translateY(-1px)}
+.theme-toggle:active{transform:translateY(0)}
+.theme-toggle:focus-visible{outline:none;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 35%,transparent)}
+
+@media (max-width:480px){
+  .strip{font-size:.74rem;gap:8px}
+  .strip .data{white-space:normal}
+  .topbar{gap:10px;padding:10px 12px}
+}
+`;
+
 export default function RoomPage() {
   const router = useRouter();
   const params = useParams();
@@ -37,7 +119,8 @@ export default function RoomPage() {
   const [users, setUsers] = useState([]);
   const [items, setItems] = useState([]);
   const [draft, setDraft] = useState("");
-  const [copied, setCopied] = useState("");
+  const [copied, setCopied] = useState("");     // "code" | "link" — which copy affordance just succeeded
+  const [copyFail, setCopyFail] = useState(""); // "code" | "link" — which copy affordance visibly failed
   const [changing, setChanging] = useState(false); // is the "change video" picker open
   const [switching, setSwitching] = useState(false); // a changeVideo is in flight
 
@@ -153,12 +236,6 @@ export default function RoomPage() {
     router.push("/");
   };
 
-  const copy = (what, text) => {
-    navigator.clipboard?.writeText(text);
-    setCopied(what);
-    setTimeout(() => setCopied(""), 1500);
-  };
-
   if (fatal || !store.socket) {
     return (
       <main className="shell">
@@ -184,32 +261,59 @@ export default function RoomPage() {
 
   const v = room.video;
 
+  // Both copy affordances write the invite link (locked step-6 behavior; the
+  // transponder button replaces the old "copy room code"). The write is awaited
+  // and caught — and the API's existence is checked — so a failure always shows
+  // a visible "Copy failed" state, never a silent one.
+  const copyInvite = async (what) => {
+    const link = `${window.location.origin}/${encodeURIComponent(room.code)}`;
+    try {
+      if (!navigator.clipboard) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(link);
+      setCopied(what);
+      setTimeout(() => setCopied(""), 1500);
+    } catch {
+      setCopied("");
+      setCopyFail(what);
+      setTimeout(() => setCopyFail(""), 2500);
+    }
+  };
+
   return (
     <main className="shell">
+      <style>{roomCss}</style>
       <div className="room">
-        <header className="topbar card">
-          <ThemeToggle />
-          <div className="info">
-            {!changing ? <>
-            <button className="code" title="Copy room code" onClick={() => copy("code", room.code)}>
-              {copied === "code" ? "Copied!" : room.code}
+        <header className="topbar card brackets" aria-label="Room topbar">
+          <div className="strip" role="status">
+            <span className="livedot" aria-hidden="true" />
+            <button
+              type="button"
+              className="code"
+              title="Copy invite link"
+              onClick={() => copyInvite("code")}
+            >
+              {copied === "code" ? "Copied!" : copyFail === "code" ? "Copy failed" : room.code}
             </button>
-            {v.kind === "plex" && <span className="title">{v.title}</span>}
-            <small>Anyone in the room can play, pause and skip for everyone.</small>
-            </> : (
-            <SourcePicker
-              onSubmit={submitVideo}
-              busy={switching}
-              submitLabel="Switch"
-            />
-          )}
+            <span className="data">MEM 3 · SYNC LOCK · T+1:23</span>
+            <span className="sig" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+            <ThemeToggle />
           </div>
-          <div className="actions">
-            <button onClick={() => setChanging((v) => !v)}>Change video</button>
-            <button onClick={() => copy("link", `${window.location.origin}/${encodeURIComponent(room.code)}`)}>
-              {copied === "link" ? "Copied!" : "Copy invite link"}
+          <nav className="actions" aria-label="Room actions">
+            <button
+              type="button"
+              aria-expanded={changing}
+              aria-controls="change-video-panel"
+              onClick={() => setChanging((c) => !c)}
+            >
+              Change video
             </button>
-            <button onClick={leave}>Leave</button>
+            <button type="button" onClick={() => copyInvite("link")}>
+              {copied === "link" ? "Copied!" : copyFail === "link" ? "Copy failed" : "Copy invite link"}
+            </button>
+            <button type="button" onClick={leave}>Leave</button>
+          </nav>
+          <div className="sourcepanel" id="change-video-panel">
+            {changing && <SourcePicker onSubmit={submitVideo} busy={switching} submitLabel="Switch" />}
           </div>
         </header>
 
