@@ -27,11 +27,11 @@ const lobbyCss = `
 
 .logoblock{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
 .logo{margin:0;font-family:var(--font-mono);font-weight:700;font-size:1.7rem;line-height:1.15;letter-spacing:-.02em;
-  display:inline-flex;align-items:baseline;gap:8px}
+  display:inline-flex;align-items:baseline}
 .logo b{font-weight:700}
 .logo i{font-weight:400;font-style:normal}
-.logo .caret{width:9px;height:9px;border-radius:50%;background:var(--color-accent);align-self:center;
-  box-shadow:0 0 10px color-mix(in srgb,var(--color-accent) 70%,transparent);animation:caret 2.4s ease-in-out infinite}
+.logo .caret{width:9px;height:9px;border-radius:50%;background:#DC143C;align-self:center;margin-left:8px;
+  box-shadow:0 0 10px color-mix(in srgb,#DC143C 70%,transparent);animation:caret 2.4s ease-in-out infinite}
 @keyframes caret{0%,100%{opacity:1}50%{opacity:.35}}
 .tag{margin:0;font-family:var(--font-mono);font-weight:600;font-size:.68rem;line-height:1;letter-spacing:.34em;
   color:var(--color-muted);text-transform:uppercase}

@@ -22,8 +22,8 @@
 
   /* derived — light */
   --card-shadow: 0 18px 44px rgba(16, 35, 33, .12);
-  --cta-shadow: 0 8px 28px color-mix(in srgb, var(--color-accent) 40%, transparent);
-  --cta-shadow-lg: 0 14px 38px color-mix(in srgb, var(--color-accent) 52%, transparent);
+  --cta-shadow: 0 6px 20px color-mix(in srgb, var(--color-accent) 20%, transparent);
+  --cta-shadow-lg: 0 10px 30px color-mix(in srgb, var(--color-accent) 34%, transparent);
   --scan: rgba(20, 40, 38, .028);
   --vignette: radial-gradient(1100px at 50% -10%, color-mix(in srgb, var(--color-accent) 5%, transparent) 0%, transparent 65%);
 }
@@ -45,8 +45,8 @@
 
   /* derived — dark */
   --card-shadow: 0 18px 40px rgba(2, 10, 8, .35);
-  --cta-shadow: 0 8px 28px color-mix(in srgb, var(--color-accent) 45%, transparent);
-  --cta-shadow-lg: 0 14px 40px color-mix(in srgb, var(--color-accent) 60%, transparent);
+  --cta-shadow: 0 6px 20px color-mix(in srgb, var(--color-accent) 24%, transparent);
+  --cta-shadow-lg: 0 10px 30px color-mix(in srgb, var(--color-accent) 42%, transparent);
   --scan: rgba(255, 255, 255, .03);
   --vignette: radial-gradient(1100px at 50% -10%, color-mix(in srgb, var(--color-accent) 5%, transparent) 0%, transparent 65%);
 }
@@ -69,8 +69,8 @@
 
     /* derived — dark (system fallback) */
     --card-shadow: 0 18px 40px rgba(2, 10, 8, .35);
-    --cta-shadow: 0 8px 28px color-mix(in srgb, var(--color-accent) 45%, transparent);
-    --cta-shadow-lg: 0 14px 40px color-mix(in srgb, var(--color-accent) 60%, transparent);
+    --cta-shadow: 0 6px 20px color-mix(in srgb, var(--color-accent) 24%, transparent);
+    --cta-shadow-lg: 0 10px 30px color-mix(in srgb, var(--color-accent) 42%, transparent);
     --scan: rgba(255, 255, 255, .03);
     --vignette: radial-gradient(1100px at 50% -10%, color-mix(in srgb, var(--color-accent) 5%, transparent) 0%, transparent 65%);
   }
@@ -88,7 +88,7 @@ body{
   background-image:var(--vignette);
   background-repeat:no-repeat;
   color:var(--color-text);
-  font:16px/1.5 'Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',sans-serif;
+  font:16px/1.5 var(--font-body),system-ui,-apple-system,'Segoe UI',sans-serif;
   -webkit-font-smoothing:antialiased;
   transition:background-color .15s linear,color .15s linear;
 }
