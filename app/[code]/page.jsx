@@ -25,7 +25,7 @@ const fmt = (t) => {
 const TICK_HEIGHTS = [5, 7, 4, 9, 6, 11, 7, 5, 10, 4, 8, 6, 12, 5, 9, 7, 4, 8, 10, 6, 5, 11, 7, 9, 4, 8, 6, 10];
 
 // v5 "restrained" room styles — PLAN-ui.md step 6 (topbar) + step 7 (stage) +
-// step 8 (sidebar). Values extracted from ui-research/mockups/v5-refined-a.html
+// step 8 (sidebar) + step 10 (mobile bottom sheet). Values extracted from ui-research/mockups/v5-refined-a.html
 // (topbar/strip/sig + stage + sidebar sections) plus the lobby's bracket +
 // theme-toggle mechanics from app/page.jsx. The room route never receives the
 // lobby <style>, so everything the topbar/stage/sidebar render is self-contained
@@ -159,6 +159,14 @@ const roomCss = `
    var(--color-text); chip borders stay full-alpha var(--c). */
 .sidebar{display:flex;flex-direction:column;height:min(640px,calc(100vh - 100px));min-height:360px;overflow:hidden}
 
+/* sheet grabber (step 10) — hidden on desktop; the max-width:900px media query
+   turns it into the toggle handle for the 48px bottom-sheet peek */
+.grabber{display:none;width:100%;height:48px;min-height:44px;flex:none;align-items:center;justify-content:center;
+  background:transparent;border:0;padding:0;cursor:pointer}
+.grabber::before{content:"";width:36px;height:4px;border-radius:2px;background:var(--color-muted)}
+.grabber:focus-visible{outline:none;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 35%,transparent)}
+
 /* section labels — mono uppercase, NO "›" chevrons (chevrons are lobby-only) */
 .sidehead{margin:0;padding:11px 16px 7px;font-family:var(--font-mono);font-size:.72rem;font-weight:600;
   letter-spacing:.1em;text-transform:uppercase;color:var(--color-muted)}
@@ -214,7 +222,24 @@ const roomCss = `
   box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 35%,transparent)}
 .composer .primary:disabled{opacity:.5;cursor:default}
 
-@media (max-width:900px){.stage{aspect-ratio:16/10}}
+@media (max-width:900px){
+  .stage{aspect-ratio:16/10}
+
+  /* ---- mobile bottom sheet (step 10) ---- */
+  .room{grid-template-columns:1fr}
+  .sidebar{position:fixed;bottom:0;left:0;right:0;height:62dvh;min-height:0;
+    transform:translateY(calc(100% - 48px));z-index:10;
+    border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+  .sidebar[data-open="true"]{transform:translateY(0)}
+  .grabber{display:flex}
+  /* keep the composer reachable while the log scrolls (the log is the scroll
+     container; sticky is the locked belt-and-braces for the sheet) */
+  .composer{position:sticky;bottom:0}
+  /* touch targets >= 44px on mobile */
+  .composer input,.composer .primary{min-height:44px}
+  .actions button,.theme-toggle{min-height:44px}
+  .strip .code{min-height:44px;display:inline-flex;align-items:center}
+}
 
 @media (max-width:480px){
   .strip{font-size:.74rem;gap:8px}
@@ -243,6 +268,7 @@ export default function RoomPage() {
   const [copyFail, setCopyFail] = useState(""); // "code" | "link" — which copy affordance visibly failed
   const [changing, setChanging] = useState(false); // is the "change video" picker open
   const [switching, setSwitching] = useState(false); // a changeVideo is in flight
+  const [sheetOpen, setSheetOpen] = useState(false); // mobile bottom sheet (step 10)
 
   useEffect(() => { setMe(loadOrCreateIdentity()); }, []);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [items]);
@@ -480,7 +506,22 @@ export default function RoomPage() {
           </div>
         </div>
 
-        <aside className="sidebar card" aria-label="Sidebar">
+        <aside
+          className="sidebar card"
+          id="room-sidebar"
+          aria-label="Sidebar"
+          data-open={sheetOpen ? "true" : "false"}
+        >
+          {/* sheet grabber (step 10) — the only sheet handle; display:none on
+              desktop (see .grabber base rule), flex inside the 900px query */}
+          <button
+            type="button"
+            className="grabber"
+            aria-label={sheetOpen ? "Collapse chat panel" : "Expand chat panel"}
+            aria-expanded={sheetOpen}
+            aria-controls="room-sidebar"
+            onClick={() => setSheetOpen((o) => !o)}
+          />
           {!connected && <p className="banner" role="status">Connection lost. Reconnecting…</p>}
 
           <p className="sidehead">People</p>
