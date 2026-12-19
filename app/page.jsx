@@ -7,6 +7,89 @@ import { createRoom, leaveRoom } from "../lib/roomClient.js";
 import SourcePicker from "../components/SourcePicker.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
 
+// v5 "restrained" lobby styles — PLAN-ui.md step 5. Values extracted from
+// ui-research/mockups/v5-refined-a.html (lobby section only), with the locked
+// overrides applied: 45% user-color mix on the identity name, CTA 1.02rem/.03em/
+// radius 7px/padding 16px, lede 1.06rem, brackets on the lobby card only, and
+// error text on var(--color-danger) (token lands in step 9 — inherited until then).
+const lobbyCss = `
+.shell{max-width:1060px;margin:0 auto;padding:20px 20px 30px;display:flex;flex-direction:column;gap:12px}
+
+.card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:10px;box-shadow:var(--card-shadow)}
+.brackets{position:relative}
+.brackets::before,.brackets::after{content:"";position:absolute;width:12px;height:12px;
+  border-color:color-mix(in srgb,var(--color-accent) 66%,transparent);border-style:solid;pointer-events:none;z-index:6}
+.brackets::before{top:9px;left:9px;border-width:2px 0 0 2px}
+.brackets::after{bottom:9px;right:9px;border-width:0 2px 2px 0}
+
+/* ---- lobby ---- */
+.lobby{width:min(560px,100%);margin:0 auto;padding:20px 24px;display:grid;grid-template-columns:1fr;gap:11px}
+
+.logoblock{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.logo{margin:0;font-family:var(--font-mono);font-weight:700;font-size:1.7rem;line-height:1.15;letter-spacing:-.02em;
+  display:inline-flex;align-items:baseline;gap:8px}
+.logo b{font-weight:700}
+.logo i{font-weight:400;font-style:normal}
+.logo .caret{width:9px;height:9px;border-radius:50%;background:var(--color-accent);align-self:center;
+  box-shadow:0 0 10px color-mix(in srgb,var(--color-accent) 70%,transparent);animation:caret 2.4s ease-in-out infinite}
+@keyframes caret{0%,100%{opacity:1}50%{opacity:.35}}
+.tag{margin:0;font-family:var(--font-mono);font-weight:600;font-size:.68rem;line-height:1;letter-spacing:.34em;
+  color:var(--color-muted);text-transform:uppercase}
+
+.lede{margin:0;color:var(--color-muted);font-size:1.06rem}
+
+.you{margin:0;font-family:var(--font-mono);font-weight:500;font-size:.88rem;line-height:1.4;color:var(--color-muted);
+  letter-spacing:.02em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.you .pfx{color:var(--color-accent);font-size:.95rem;line-height:1}
+.you .name{font-weight:700;color:color-mix(in srgb,var(--user-color) 45%,var(--color-text))}
+.ready{display:inline-flex;align-items:center;gap:6px;color:var(--color-muted)}
+
+.livedot{width:8px;height:8px;border-radius:50%;background:var(--color-ok);flex:none;
+  box-shadow:0 0 8px color-mix(in srgb,var(--color-ok) 70%,transparent);
+  animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.72)}}
+
+.or{display:flex;align-items:center;gap:12px;color:var(--color-muted);font-family:var(--font-mono);font-weight:600;
+  font-size:.7rem;line-height:1;letter-spacing:.14em;text-transform:uppercase}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--color-line)}
+
+.joinrow{display:flex;gap:8px;align-items:stretch}
+.xpnd{display:flex;align-items:center;gap:0;border:1px solid var(--color-line);border-radius:8px;
+  background:var(--color-bg);padding:0 12px;flex:1;min-height:48px;transition:border-color .14s,box-shadow .14s}
+.xpnd:hover{border-color:color-mix(in srgb,var(--color-accent) 40%,var(--color-line))}
+.xpnd:focus-within{border-color:var(--color-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 35%,transparent)}
+.xpnd .caret{width:2px;height:22px;background:var(--color-accent);flex:none;animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+.xpnd input{border:0;background:none;padding:10px;width:100%;min-width:0;color:var(--color-text);
+  font-family:var(--font-mono);font-weight:600;font-size:1.05rem;letter-spacing:.12em;text-transform:uppercase;
+  font-variant-numeric:tabular-nums;min-height:0}
+.xpnd input::placeholder{color:color-mix(in srgb,var(--color-muted) 70%,transparent);letter-spacing:.12em}
+.xpnd input:focus,.xpnd input:focus-visible{outline:none;box-shadow:none}
+.joinbtn{font-family:var(--font-mono);font-weight:700;font-size:.9rem;line-height:1;letter-spacing:.06em;cursor:pointer;
+  min-height:48px;padding:0 22px;border-radius:8px;border:1px solid var(--color-line);background:transparent;
+  color:var(--color-text);transition:background .14s,border-color .14s,color .14s,transform .14s}
+.joinbtn:hover:not(:disabled){background:color-mix(in srgb,var(--color-accent) 12%,transparent);
+  border-color:color-mix(in srgb,var(--color-accent) 45%,var(--color-line));color:var(--color-accent);transform:translateY(-1px)}
+.joinbtn:active:not(:disabled){transform:translateY(0)}
+.joinbtn:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 35%,transparent)}
+.joinbtn:disabled{opacity:.45;cursor:default}
+
+/* theme toggle (mockup .tt, inline in the lobby flow — brackets never go on it) */
+.theme-toggle{font-family:var(--font-mono);font-weight:600;font-size:.72rem;line-height:1;letter-spacing:.08em;
+  padding:9px 12px;border-radius:5px;border:1px solid var(--color-line);background:var(--color-surface);
+  color:var(--color-muted);cursor:pointer;justify-self:center;transition:color .14s,border-color .14s,transform .14s}
+.theme-toggle:hover{color:var(--color-accent);border-color:color-mix(in srgb,var(--color-accent) 45%,var(--color-line));transform:translateY(-1px)}
+.theme-toggle:active{transform:translateY(0)}
+.theme-toggle:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 35%,transparent)}
+
+.error{margin:0;font-family:var(--font-mono);font-size:.84rem;color:var(--color-danger)}
+
+@media (max-width:900px){
+  .shell{padding:14px 12px 24px}
+  .lobby{padding:18px 16px}
+}
+`;
+
 export default function Home() {
   const router = useRouter();
   const [me, setMe] = useState(null);
@@ -41,20 +124,34 @@ export default function Home() {
 
   return (
     <main className="shell">
-      <section className="lobby card">
-        <h1><b>me&you</b><i>tube</i></h1>
+      <style>{lobbyCss}</style>
+      <section className="lobby card brackets" aria-label="Lobby">
+        <header className="logoblock">
+          <h1 className="logo"><b>me&you</b><i>tube</i><span className="caret" aria-hidden="true" /></h1>
+          <p className="tag">Watch together · in sync</p>
+        </header>
+
         <ThemeToggle />
+
         <p className="lede">Pick a YouTube link or video ID, share the room code, and watch in sync. No accounts. Rooms disappear when everyone leaves.</p>
 
-        {me && <p>You are: <b style={{ color: me.color }}>{me.name}</b></p>}
+        {me && (
+          <p className="you" style={{ "--user-color": me.color }}>
+            <span className="pfx" aria-hidden="true">›</span> You are: <b className="name">{me.name}</b>
+            <span className="ready"><span className="livedot" aria-hidden="true" />ready</span>
+          </p>
+        )}
 
         <SourcePicker onSubmit={create} busy={busy} />
 
         <div className="or">or join one</div>
 
         <form onSubmit={join} className="joinrow">
-          <input aria-label="Room code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="amber-fox-42" autoComplete="off" spellCheck={false} />
-          <button disabled={busy || !code.trim() || !me}>Join</button>
+          <div className="xpnd">
+            <i className="caret" aria-hidden="true" />
+            <input aria-label="Room code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="amber-fox-42" autoComplete="off" spellCheck={false} />
+          </div>
+          <button className="joinbtn" disabled={busy || !code.trim() || !me}>Join</button>
         </form>
 
         {error && <p role="alert" className="error">{error}</p>}
