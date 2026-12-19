@@ -190,8 +190,8 @@ const roomCss = `
 .banner{margin:0;padding:8px 16px;font-size:.85rem;text-align:center;border-bottom:1px solid var(--color-line);
   background:color-mix(in srgb,var(--color-accent) 10%,var(--color-surface));color:var(--color-text)}
 
-/* error text — layout only; the danger color lands in step 9 (--color-danger) */
-.error{margin:0;font-size:.88rem}
+/* error text — danger token (step 9): theme-aware red via var(--color-danger) */
+.error{margin:0;font-size:.88rem;color:var(--color-danger)}
 .error.pad{padding:0 16px 10px}
 
 /* composer */

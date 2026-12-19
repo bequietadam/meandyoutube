@@ -11,7 +11,7 @@ import ThemeToggle from "../components/ThemeToggle.jsx";
 // ui-research/mockups/v5-refined-a.html (lobby section only), with the locked
 // overrides applied: 45% user-color mix on the identity name, CTA 1.02rem/.03em/
 // radius 7px/padding 16px, lede 1.06rem, brackets on the lobby card only, and
-// error text on var(--color-danger) (token lands in step 9 — inherited until then).
+// error text on var(--color-danger) (token defined in step 9).
 const lobbyCss = `
 .shell{max-width:1060px;margin:0 auto;padding:20px 20px 30px;display:flex;flex-direction:column;gap:12px}
 

@@ -86,8 +86,8 @@ Status legend: `TODO` / `IN_PROGRESS` / `DONE` / `BLOCKED`
 - **Reads:** `meandyoutube/app/globals.css`, `meandyoutube/app/page.jsx`
 - **Writes:** `meandyoutube/app/globals.css` (+ `--color-danger`) / `meandyoutube/app/page.jsx` (+ `meandyoutube/app/[code]/page.jsx`)
 - **Acceptance:** `--color-danger` defined in all three theme blocks (light `#b3261e`, dark `#f2b8b0`); `grep -ri "#c0392b" meandyoutube/app meandyoutube/components` returns NO matches; lobby/room error messages render `color: var(--color-danger)`; `npm run build` passes.
-- **Status:** TODO
-- **Summary:** —
+- **Status:** DONE
+- **Summary:** `--color-danger` added to all three theme blocks in `app/globals.css` (light `#B3261E`, dark + system fallback `#F2B8B0`, matching the locked hex values); room page `.error` (used by both the fatal-error `<p role="alert">` and the composer error line) now renders `color: var(--color-danger)` — it was intentionally color-less until this step; lobby already used the token (only its stale "token lands in step 9" comment was corrected). `grep -ri "#c0392b" app components` returns zero matches; `npm run build` passes. No lib/, components, socket, or PLAN.md changes.
 
 ## Step 10 — Mobile bottom sheet
 - **Goal:** Turn the desktop sidebar into a bottom sheet on mobile while keeping the desktop grid intact.

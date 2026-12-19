@@ -18,6 +18,7 @@
   --color-accent: #0F766E;
   --color-accent-ink: #FFFFFF;
   --color-ok: #15803D;
+  --color-danger: #B3261E;
 
   /* derived — light */
   --card-shadow: 0 18px 44px rgba(16, 35, 33, .12);
@@ -40,6 +41,7 @@
   --color-accent: #2DD4BF;
   --color-accent-ink: #0B0F11;
   --color-ok: #22C55E;
+  --color-danger: #F2B8B0;
 
   /* derived — dark */
   --card-shadow: 0 18px 40px rgba(2, 10, 8, .35);
@@ -63,6 +65,7 @@
     --color-accent: #2DD4BF;
     --color-accent-ink: #0B0F11;
     --color-ok: #22C55E;
+    --color-danger: #F2B8B0;
 
     /* derived — dark (system fallback) */
     --card-shadow: 0 18px 40px rgba(2, 10, 8, .35);
