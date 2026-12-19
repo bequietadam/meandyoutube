@@ -17,9 +17,11 @@ const lobbyCss = `
 
 .card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:10px;box-shadow:var(--card-shadow)}
 .brackets{position:relative}
-/* step 14: corner brackets white per user feedback (was accent 66% mix) */
+/* step 15: theme-aware brackets — accent tint in light, white in dark (user decision on step-14 caveat) */
 .brackets::before,.brackets::after{content:"";position:absolute;width:12px;height:12px;
-  border-color:#FFFFFF;border-style:solid;pointer-events:none;z-index:6}
+  border-color:color-mix(in srgb,var(--color-accent) 66%,transparent);border-style:solid;pointer-events:none;z-index:6}
+[data-theme="dark"] .brackets::before,[data-theme="dark"] .brackets::after{border-color:#FFFFFF}
+@media (prefers-color-scheme: dark){:root:not([data-theme]) .brackets::before,:root:not([data-theme]) .brackets::after{border-color:#FFFFFF}}
 .brackets::before{top:9px;left:9px;border-width:2px 0 0 2px}
 .brackets::after{bottom:9px;right:9px;border-width:0 2px 2px 0}
 
