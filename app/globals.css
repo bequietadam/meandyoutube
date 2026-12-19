@@ -1,68 +1,93 @@
+/* ==========================================================================
+   meandyoutube — v5 "restrained" design tokens + base styles
+   PLAN-ui.md step 1. Visual source of truth: ui-research/mockups/v5-refined-a.html.
+   Theme contract: light = default (:root, no attribute); dark = [data-theme="dark"];
+   system fallback = @media (prefers-color-scheme: dark) over :root:not([data-theme]).
+   ========================================================================== */
+
 :root{
-  --bg:#e9eef3; --card:#fbfcfd; --ink:#16212c; --muted:#5d6b79; --line:#cfd8e1;
-  --accent:#1f5fd6; --accent-ink:#fff; --mine:#dbe7fb;
-  color-scheme: light dark;
+  color-scheme: light;
+
+  /* palette — light */
+  --color-bg: #F5F6F4;
+  --color-surface: #FFFFFF;
+  --color-raise: #EDEFEA;
+  --color-text: #1A2129;
+  --color-muted: #5C666D;
+  --color-line: #D5DAD6;
+  --color-accent: #0F766E;
+  --color-accent-ink: #FFFFFF;
+  --color-ok: #15803D;
+
+  /* derived — light */
+  --card-shadow: 0 18px 44px rgba(16, 35, 33, .12);
+  --cta-shadow: 0 8px 28px color-mix(in srgb, var(--color-accent) 40%, transparent);
+  --cta-shadow-lg: 0 14px 38px color-mix(in srgb, var(--color-accent) 52%, transparent);
+  --scan: rgba(20, 40, 38, .028);
+  --vignette: radial-gradient(1100px at 50% -10%, color-mix(in srgb, var(--color-accent) 5%, transparent) 0%, transparent 65%);
 }
+
+[data-theme="dark"]{
+  color-scheme: dark;
+
+  /* palette — dark */
+  --color-bg: #0B0F11;
+  --color-surface: #10161A;
+  --color-raise: #16211F;
+  --color-text: #D7E0E4;
+  --color-muted: #8B989E;
+  --color-line: #1F2A30;
+  --color-accent: #2DD4BF;
+  --color-accent-ink: #0B0F11;
+  --color-ok: #22C55E;
+
+  /* derived — dark */
+  --card-shadow: 0 18px 40px rgba(2, 10, 8, .35);
+  --cta-shadow: 0 8px 28px color-mix(in srgb, var(--color-accent) 45%, transparent);
+  --cta-shadow-lg: 0 14px 40px color-mix(in srgb, var(--color-accent) 60%, transparent);
+  --scan: rgba(255, 255, 255, .03);
+  --vignette: radial-gradient(1100px at 50% -10%, color-mix(in srgb, var(--color-accent) 5%, transparent) 0%, transparent 65%);
+}
+
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#0f161d; --card:#17212b; --ink:#e6edf4; --muted:#93a1af; --line:#2a3846; --accent:#6a9bf5; --accent-ink:#0b1420; --mine:#1f3452; }
+  :root:not([data-theme]){
+    color-scheme: dark;
+
+    /* palette — dark (system fallback) */
+    --color-bg: #0B0F11;
+    --color-surface: #10161A;
+    --color-raise: #16211F;
+    --color-text: #D7E0E4;
+    --color-muted: #8B989E;
+    --color-line: #1F2A30;
+    --color-accent: #2DD4BF;
+    --color-accent-ink: #0B0F11;
+    --color-ok: #22C55E;
+
+    /* derived — dark (system fallback) */
+    --card-shadow: 0 18px 40px rgba(2, 10, 8, .35);
+    --cta-shadow: 0 8px 28px color-mix(in srgb, var(--color-accent) 45%, transparent);
+    --cta-shadow-lg: 0 14px 40px color-mix(in srgb, var(--color-accent) 60%, transparent);
+    --scan: rgba(255, 255, 255, .03);
+    --vignette: radial-gradient(1100px at 50% -10%, color-mix(in srgb, var(--color-accent) 5%, transparent) 0%, transparent 65%);
+  }
 }
+
+/* ---- reset + base ---- */
+
 *{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
-.shell{min-height:100%;display:grid;place-items:center;padding:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
 
-h1{margin:0;font-size:2rem;font-weight:100;line-height:.02em}
-h1 b {font-weight:900}
-input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0;width:100%}
-input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:10px 16px}
-button:disabled{opacity:.5;cursor:not-allowed}
-button.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600}
-.error{margin:0;color:#c0392b;font-size:.9rem}
-.error.pad{padding:0 16px 8px}
+html,body{height:auto}
 
-/* Lobby */
-.lobby{width:min(560px,100%);padding:32px;display:grid;gap:16px}
-.lede{margin:0;color:var(--muted)}
-.field{display:grid;gap:6px;font-size:.9rem;color:var(--muted)}
-.or{color:var(--muted);font-size:.85rem;text-align:center}
-.joinrow{display:flex;gap:8px; border: none;}
-.joinrow input{font-family:ui-monospace,Menlo,monospace}
-.room .topbar .joinrow {width: 100%;}
-
-/* Room */
-.room{width:min(1240px,100%);display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
-.topbar{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:32px;padding:12px 16px;flex-wrap:wrap}
-.topbar .info{display:grid; flex-grow:1}
-.topbar small{color:var(--muted)}
-.topbar .actions{display:flex;gap:8px}
-.code{padding:0;border:0;font:600 1.25rem ui-monospace,Menlo,monospace;text-align:left}
-.title{color:var(--muted);font-size:.95rem;overflow-wrap:anywhere}
-
-.stage{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}
-.stage .host{position:absolute;inset:0}
-.stage iframe{width:100%;height:100%;border:0}
-.tap{position:absolute;inset:0;width:100%;border:0;border-radius:0;background:rgba(0,0,0,.7);color:#fff;font-size:1.1rem;font-weight:600}
-.stage-error{position:absolute;inset:0;margin:0;padding:24px;display:grid;place-items:center;text-align:center;background:#000;color:#f2b8b0}
-.host video{width:100%;height:100%;background:#000}
-.stage-loading{position:absolute;inset:0;display:grid;place-items:center;background:rgb(0 0 0/.55);color:#fff;pointer-events:none}
-
-/* Chat sidebar */
-.sidebar{display:flex;flex-direction:column;height:min(640px,calc(100vh - 100px));min-height:360px;overflow:hidden}
-.banner{margin:0;padding:8px 16px;background:var(--mine);color:var(--ink);font-size:.85rem;text-align:center;border-bottom:1px solid var(--line)}
-.people{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line)}
-.chip{font-size:.8rem;padding:2px 10px;border-radius:99px;border:1px solid var(--c);color:var(--c)}
-.log{list-style:none;margin:0;padding:16px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px}
-.msg{max-width:85%;padding:8px 12px;border-radius:12px;background:var(--bg);align-self:flex-start}
-.msg.mine{align-self:flex-end;background:var(--mine)}
-.meta{display:flex;gap:8px;align-items:baseline;font-size:.8rem}
-.meta time{color:var(--muted)}
-.msg p{margin:2px 0 0;overflow-wrap:anywhere;white-space:pre-wrap}
-.event,.empty{align-self:center;color:var(--muted);font-size:.85rem;text-align:center}
-.composer{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
-
-@media (max-width: 900px){
-  .room{grid-template-columns:minmax(0,1fr)}
-  .sidebar{height:420px}
+body{
+  margin:0;
+  background-color:var(--color-bg);
+  background-image:var(--vignette);
+  background-repeat:no-repeat;
+  color:var(--color-text);
+  font:16px/1.5 'Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',sans-serif;
+  -webkit-font-smoothing:antialiased;
+  transition:background-color .15s linear,color .15s linear;
 }
+
+::selection{background:color-mix(in srgb, var(--color-accent) 28%, transparent)}
