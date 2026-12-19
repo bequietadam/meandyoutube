@@ -38,6 +38,14 @@ Scope: full pass — design + contrast P0 fix + fonts + hover/active/ARIA + ligh
 - Light mode and mobile/responsive are DEFERRED to the real dev server (:3001) as the FINAL check.
 - web_search is DOWN (HTTP 402 — user-side plugin config). Fallbacks used for research. Google Fonts unreachable from headless Chromium in sandbox — mockups/fonts are local woff2 files.
 
+## USER FEEDBACK (2026-12-19, first live look) → PLAN Step 13
+User reviewed the redesign in a real browser and asked for 4 fixes (recorded with exact values in PLAN-ui.md Step 13):
+1. Reduce the Create-room CTA glow (`--cta-shadow`/`--cta-shadow-lg` alphas cut ~in half, blur reduced; token used only by the SourcePicker CTA).
+2. No space between "me&you" and "tube" — root cause: `.logo` inline-flex `gap:8px` applies between ALL children; fix = drop gap, `margin-left:8px` on the caret only.
+3. "Mono font didn't load" — DIAGNOSED, not an app bug: CDP proof on live :3001 shows Cousine loaded + applied (computed family `cousine`, faces `loaded`, glyph pixel-hashes ≠ fallbacks); the earlier lobby screenshot was captured mid `font-display:swap`. Side effect of the same investigation: REAL bug found — `body` used a literal `'Atkinson Hyperlegible',system-ui,…` stack while next/font generates family `atkinson`, so `var(--font-body)` was referenced nowhere and Atkinson never loaded. Step 13 fixes the body rule to `var(--font-body),…`.
+4. Caret dot beside the wordmark: teal → red "between red and raspberry" → chosen **crimson `#DC143C`** (background + glow; livedot stays green; hex user-vetoable).
+Gotcha learned: running `npm run build` while `npm run dev` is live corrupts the dev server's static-asset serving (fonts/JS 404 until restart). Step 13 restarts the dev server clean before verifying. Also: headless screenshots with `--virtual-time-budget` can capture mid font-swap — capture only after `document.fonts.ready` (CDP).
+
 ## REMAINING (user-side only)
 - Light-mode + mobile verification in a REAL browser on the dev server (`npm run dev`, :3001) — the one deferred item; sandbox cannot do it (ignores --force-prefers-color-scheme; ≥500px CSS floor). Checklist: light palette renders (#F5F6F4 bg / teal #0F766E), ThemeToggle cycles AUTO→LIGHT→DARK with no flash, mobile ≤900px bottom sheet (48px peek → tap grabber → 62dvh), 44px targets, sticky composer.
 - Optional: merge feat/ui when satisfied (branch discipline: never mixed with feat/plex-cc / feat/room-page).
