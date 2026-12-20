@@ -21,14 +21,15 @@ const MAX_FATAL_RETRIES = 3;
  * `ignoreUntil` stops the events caused by our own currentTime/play()/pause() calls being
  * mistaken for the user.
  */
-export default function HlsSyncedPlayer({ room, initial, initialStream, socket, clockRef, apiRef, onRemote }) {
+export default function HlsSyncedPlayer({ room, initial, initialStream, socket, clockRef, apiRef, onRemote, onDrift }) {
   const hostRef = useRef(null);
   const onRemoteRef = useRef(onRemote);
+  const onDriftRef = useRef(onDrift); // optional UI signal, fired when poll() corrects real playback drift
   const [needsTap, setNeedsTap] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => { onRemoteRef.current = onRemote; });
+  useEffect(() => { onRemoteRef.current = onRemote; onDriftRef.current = onDrift; });
 
   useEffect(() => {
     let disposed = false;
@@ -194,6 +195,7 @@ export default function HlsSyncedPlayer({ room, initial, initialStream, socket, 
         ignoreUntil = now + 1000;
         cooldownUntil = now + 3000;
         video.currentTime = Math.max(0, target);
+        onDriftRef.current?.(); // additive: lets the room page show SYNC DRIFT while this settles
       }
     };
 

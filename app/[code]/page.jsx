@@ -24,6 +24,11 @@ const fmt = (t) => {
 // Stage tick strip — locked height pattern (mockup v5-refined-a, PLAN-ui.md step 7).
 const TICK_HEIGHTS = [5, 7, 4, 9, 6, 11, 7, 5, 10, 4, 8, 6, 12, 5, 9, 7, 4, 8, 10, 6, 5, 11, 7, 9, 4, 8, 6, 10];
 
+// Sync strip state labels: "lock" = connected and in sync, "drift" = a player
+// just corrected real playback drift, "off" = socket disconnected/not synced.
+// Only the state word is dynamic; "MEM 3" and "T+1:23" stay decorative.
+const SYNC_LABEL = { lock: "LOCK", drift: "DRIFT", off: "OFF" };
+
 // v5 "restrained" room styles — PLAN-ui.md step 6 (topbar) + step 7 (stage) +
 // step 8 (sidebar) + step 10 (mobile bottom sheet). Values extracted from ui-research/mockups/v5-refined-a.html
 // (topbar/strip + stage + sidebar sections) plus the lobby's bracket +
@@ -276,9 +281,15 @@ export default function RoomPage() {
 
   const playerApiRef = useRef(null); // set by <SyncedPlayer> / <HlsSyncedPlayer>
   const endRef = useRef(null);
+  const driftTimerRef = useRef(null); // pending "drift → lock" settle timer (see onDrift)
 
   const [me, setMe] = useState(null);
   const [connected, setConnected] = useState(true);
+  // "lock" | "drift" | "off" for the strip's SYNC word. Starts "off": the strip
+  // only renders after a successful join (which needs a connected socket), and
+  // the socket-listener effect below evaluates the current connection state
+  // right after mount, so "lock" appears before the strip is ever visible.
+  const [syncState, setSyncState] = useState("off");
   const [error, setError] = useState("");
   const [fatal, setFatal] = useState("");  // couldn't join at all
   const [room, setRoom] = useState(null);  // { code, you, video, stream }
@@ -357,6 +368,44 @@ export default function RoomPage() {
     };
   }, [me, code]);
 
+  // Sync strip state machine. Listeners attach to the store.socket instance
+  // directly (lib/ untouched):
+  //   connect           → "lock" (clock re-measured on reconnect) unless a
+  //                       drift correction is still in its settle window
+  //   disconnect /
+  //   reconnect_failed /
+  //   connect_error     → "off"
+  // The initial evaluation covers cases where the socket is ALREADY connected
+  // and no future "connect" event will fire (navigating /roomA → /roomB reuses
+  // this component; store.socket persists). Cleanups are strict-mode safe.
+  useEffect(() => {
+    if (!me) return;
+    const s = getSocket();
+
+    const toOff = () => {
+      clearTimeout(driftTimerRef.current);
+      driftTimerRef.current = null;
+      setSyncState("off");
+    };
+    const toLock = () => setSyncState((prev) => (prev === "drift" ? "drift" : "lock"));
+
+    s.on("connect", toLock);
+    s.on("disconnect", toOff);
+    s.on("reconnect_failed", toOff);
+    s.on("connect_error", toOff);
+
+    setSyncState((prev) => (prev === "drift" ? "drift" : s.connected ? "lock" : "off"));
+
+    return () => {
+      s.off("connect", toLock);
+      s.off("disconnect", toOff);
+      s.off("reconnect_failed", toOff);
+      s.off("connect_error", toOff);
+      clearTimeout(driftTimerRef.current);
+      driftTimerRef.current = null;
+    };
+  }, [me, code]);
+
   // Leaving the page by any means other than client navigation (tab close) is handled by the server on disconnect.
   // Navigating away inside the app: the lobby calls leaveRoom() when it mounts.
 
@@ -375,6 +424,22 @@ export default function RoomPage() {
 
   // You played, paused or skipped.
   const onLocal = ({ action, time }) => addEvent(`You ${describe(action, time)}`);
+
+  // A player just corrected real playback drift (>2s off the shared position).
+  // Both players only fire this from branches that require actual playback
+  // (shared state playing + player PLAYING / not paused + ready), so a paused
+  // or unloaded video never raises "drift" — no extra guard needed here.
+  // "drift" settles back to "lock" after 3s; that matches the players' own
+  // 3s post-correction cooldown (cooldownUntil = now + 3000), so repeated
+  // corrections simply extend the window. Disconnect/unmount cancels it.
+  const onDrift = () => {
+    setSyncState("drift");
+    clearTimeout(driftTimerRef.current);
+    driftTimerRef.current = setTimeout(() => {
+      driftTimerRef.current = null;
+      setSyncState((prev) => (prev === "drift" ? "lock" : prev));
+    }, 3000);
+  };
 
   const send = (e) => {
     e.preventDefault();
@@ -471,7 +536,9 @@ export default function RoomPage() {
             >
               {copied === "code" ? "Copied!" : copyFail === "code" ? "Copy failed" : room.code}
             </button>
-            <span className="data">MEM 3 · SYNC LOCK · T+1:23</span>
+            {/* only the SYNC state word is dynamic (MEM 3 / T+1:23 stay decorative);
+                one .data span so the strip's flex gap/layout is unchanged */}
+            <span className="data">MEM 3 · SYNC {SYNC_LABEL[syncState]} · T+1:23</span>
             <ThemeToggle />
           </div>
           <nav className="actions" aria-label="Room actions">
@@ -504,6 +571,7 @@ export default function RoomPage() {
               clockRef={store.clock}
               apiRef={playerApiRef}
               onRemote={onRemote}
+              onDrift={onDrift}
             />
           ) : (
             <SyncedPlayer
@@ -515,6 +583,7 @@ export default function RoomPage() {
               apiRef={playerApiRef}
               onRemote={onRemote}
               onLocal={onLocal}
+              onDrift={onDrift}
             />
           )}
           <div className="glow" aria-hidden="true" />

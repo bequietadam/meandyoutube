@@ -29,14 +29,15 @@ function loadYT() {
  *  - drift / buffering lag  -> polling nudges the player back to the group's position
  * `ignoreUntil` stops the events caused by our own seekTo/playVideo calls being mistaken for the user.
  */
-export default function SyncedPlayer({ videoId, initial, socket, clockRef, apiRef, onRemote, onLocal }) {
+export default function SyncedPlayer({ videoId, initial, socket, clockRef, apiRef, onRemote, onLocal, onDrift }) {
   const hostRef = useRef(null);
   const onRemoteRef = useRef(onRemote);
   const onLocalRef = useRef(onLocal);
+  const onDriftRef = useRef(onDrift); // optional UI signal, fired when poll() corrects real playback drift
   const [needsTap, setNeedsTap] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => { onRemoteRef.current = onRemote; onLocalRef.current = onLocal; });
+  useEffect(() => { onRemoteRef.current = onRemote; onLocalRef.current = onLocal; onDriftRef.current = onDrift; });
 
   useEffect(() => {
     let disposed = false;
@@ -116,6 +117,7 @@ export default function SyncedPlayer({ videoId, initial, socket, clockRef, apiRe
           ignoreUntil = now + 1000;
           cooldownUntil = now + 3000;
           player.seekTo(target, true);
+          onDriftRef.current?.(); // additive: lets the room page show SYNC DRIFT while this settles
         }
       }
     };
