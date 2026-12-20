@@ -31,7 +31,9 @@ const TICK_HEIGHTS = [5, 7, 4, 9, 6, 11, 7, 5, 10, 4, 8, 6, 12, 5, 9, 7, 4, 8, 1
 // lobby <style>, so everything the topbar/stage/sidebar render is self-contained
 // here. The sidebar deliberately gets NO corner brackets and NO scanlines.
 const roomCss = `
-.shell{max-width:1060px;margin:0 auto;padding:20px 20px 30px;display:flex;flex-direction:column;gap:12px}
+/* full-height screens on short-content branches (fatal/joining); vh first as fallback, dvh for mobile */
+.shell{max-width:1060px;margin:0 auto;padding:20px 20px 30px;display:flex;flex-direction:column;gap:12px;
+  min-height:100vh;min-height:100dvh}
 
 /* step 16: theme transition — surface/border fade at .25s, shadow trails by half (.125s) */
 .card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:10px;box-shadow:var(--card-shadow);
@@ -210,6 +212,10 @@ const roomCss = `
 /* error text — danger token (step 9): theme-aware red via var(--color-danger) */
 .error{margin:0;font-size:.88rem;color:var(--color-danger)}
 .error.pad{padding:0 16px 10px}
+
+/* locked lobby-card recipe — mirrors the lobby card (app/page.jsx lobbyCss);
+   the room route never receives the lobby <style>, so re-declare it here */
+.lobby{width:min(560px,100%);margin:0 auto;padding:20px 24px;display:grid;grid-template-columns:1fr;gap:11px}
 
 /* fatal-branch "Back to home" button (rendered inside .lobby.card) — locked
    join-button recipe (step 5): mono 700, hover tint + translateY(-1px),
@@ -409,9 +415,14 @@ export default function RoomPage() {
     router.push("/");
   };
 
+  // roomCss must be mounted on EVERY branch — the fatal/joining branches render
+  // outside the normal room layout, and only one branch renders at a time.
+  const roomStyle = <style>{roomCss}</style>;
+
   if (fatal || !store.socket) {
     return (
       <main className="shell">
+        {roomStyle}
         <section className="lobby card">
           <h1><b>me&you</b><i>tube</i></h1>
           <p role="alert" className="error">{fatal}</p>
@@ -424,6 +435,7 @@ export default function RoomPage() {
   if (!room) {
     return (
       <main className="shell">
+        {roomStyle}
         <section className="lobby card">
           <h1><b>me&you</b><i>tube</i></h1>
           <p className="lede">Joining room <b>{code}</b>…</p>
@@ -454,7 +466,7 @@ export default function RoomPage() {
 
   return (
     <main className="shell">
-      <style>{roomCss}</style>
+      {roomStyle}
       <div className="room">
         <header className="topbar card brackets" aria-label="Room topbar">
           <div className="strip" role="status">
