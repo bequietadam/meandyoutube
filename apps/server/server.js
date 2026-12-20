@@ -29,3 +29,27 @@ attachChat(io);
 httpServer.listen(port, listenHost, () => {
   console.log(`Ready on http://localhost:${port} (Socket.IO at /socket.io)`);
 });
+
+// P0-1 safety net: socket.io does NOT catch throws inside event handlers — one
+// bad handler would otherwise kill the process and every room with it. Log
+// loudly and keep running; in-process state may be inconsistent after a crash.
+// (JSON shape matches the structured-logging format step 9 standardizes.)
+process.on("uncaughtException", (err) => {
+  console.log(JSON.stringify({
+    t: new Date().toISOString(),
+    event: "process:error",
+    kind: "uncaughtException",
+    message: err?.message ?? String(err),
+    stack: err?.stack,
+  }));
+});
+process.on("unhandledRejection", (reason) => {
+  const err = reason instanceof Error ? reason : new Error(String(reason));
+  console.log(JSON.stringify({
+    t: new Date().toISOString(),
+    event: "process:error",
+    kind: "unhandledRejection",
+    message: err.message,
+    stack: err.stack,
+  }));
+});

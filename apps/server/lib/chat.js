@@ -135,6 +135,17 @@ export function attachChat(io) {
     let playerSent = 0;
     const windowTimer = setInterval(() => { sent = 0; playerSent = 0; }, 5000);
 
+    // P0-1 safety net: log-and-drop so one bad socket event can't kill the
+    // process (socket.io does not catch throws in handlers). Never log payloads.
+    socket.on("error", (err) => {
+      console.log(JSON.stringify({
+        t: new Date().toISOString(),
+        event: "socket:error",
+        id: socket.id,
+        message: err?.message ?? String(err),
+      }));
+    });
+
     socket.on("clock", (ack) => reply(ack, Date.now()));
 
     socket.on("room:create", async (payload, ack) => {
