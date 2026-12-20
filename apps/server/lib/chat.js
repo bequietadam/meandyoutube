@@ -47,7 +47,7 @@ const rooms = (globalThis.__anonRooms ??= new Map());
 
 function newRoomCode() {
   for (; ;) {
-    const code = `${ADJ[randomInt(ADJ.length)]}-${NOUN[randomInt(NOUN.length)]}-${randomInt(10, 100)}`;
+    const code = `${ADJ[randomInt(ADJ.length)]}-${NOUN[randomInt(NOUN.length)]}-${randomInt(1000, 100000)}`;
     if (!rooms.has(code)) return code;
   }
 }
