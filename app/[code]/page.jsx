@@ -26,7 +26,7 @@ const TICK_HEIGHTS = [5, 7, 4, 9, 6, 11, 7, 5, 10, 4, 8, 6, 12, 5, 9, 7, 4, 8, 1
 
 // v5 "restrained" room styles — PLAN-ui.md step 6 (topbar) + step 7 (stage) +
 // step 8 (sidebar) + step 10 (mobile bottom sheet). Values extracted from ui-research/mockups/v5-refined-a.html
-// (topbar/strip/sig + stage + sidebar sections) plus the lobby's bracket +
+// (topbar/strip + stage + sidebar sections) plus the lobby's bracket +
 // theme-toggle mechanics from app/page.jsx. The room route never receives the
 // lobby <style>, so everything the topbar/stage/sidebar render is self-contained
 // here. The sidebar deliberately gets NO corner brackets and NO scanlines.
@@ -73,15 +73,6 @@ const roomCss = `
 
 .strip .data{color:var(--color-muted);white-space:nowrap}
 
-.sig{display:inline-flex;align-items:flex-end;gap:2px;height:14px;margin-left:auto;padding-left:10px;
-  border-left:1px solid var(--color-line)}
-.sig i{width:3px;border-radius:1px;background:color-mix(in srgb,var(--color-accent) 75%,transparent)}
-.sig i:nth-child(1){height:5px}
-.sig i:nth-child(2){height:7px}
-.sig i:nth-child(3){height:9px}
-.sig i:nth-child(4){height:11px}
-.sig i:nth-child(5){height:13px;opacity:.3}
-
 .actions{display:flex;gap:6px;flex-wrap:wrap}
 .actions button{font-family:var(--font-mono);font-weight:600;font-size:.84rem;line-height:1;letter-spacing:.03em;
   cursor:pointer;min-height:40px;padding:0 13px;border-radius:6px;border:1px solid var(--color-line);
@@ -98,8 +89,9 @@ const roomCss = `
    collapsed) so aria-controls="change-video-panel" is never a dangling ref */
 .sourcepanel{flex-basis:100%;display:grid;gap:10px}
 
-/* theme toggle — same styling as the lobby's (app/page.jsx) */
-.theme-toggle{font-family:var(--font-mono);font-weight:600;font-size:.72rem;line-height:1;letter-spacing:.08em;
+/* theme toggle — same styling as the lobby's (app/page.jsx); margin-left:auto keeps it
+   right-aligned (the removed .sig cluster used to carry that auto margin) */
+.theme-toggle{font-family:var(--font-mono);font-weight:600;font-size:.72rem;line-height:1;letter-spacing:.08em;margin-left:auto;
   padding:9px 12px;border-radius:5px;border:1px solid var(--color-line);background:var(--color-surface);
   color:var(--color-muted);cursor:pointer;transition:color .14s,border-color .14s,transform .14s}
 .theme-toggle:hover{color:var(--color-accent);
@@ -480,7 +472,6 @@ export default function RoomPage() {
               {copied === "code" ? "Copied!" : copyFail === "code" ? "Copy failed" : room.code}
             </button>
             <span className="data">MEM 3 · SYNC LOCK · T+1:23</span>
-            <span className="sig" aria-hidden="true"><i /><i /><i /><i /><i /></span>
             <ThemeToggle />
           </div>
           <nav className="actions" aria-label="Room actions">
