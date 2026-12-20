@@ -1,34 +1,40 @@
-# HANDOFF — meandyoutube
+# HANDOFF — meandyoutube (robustness pass)
 
-Anonymous watch-party app (Next.js 15 + Socket.IO, no accounts).
-State: SINGLE SOURCE INPUT COMPLETE — the YouTube/Plex switch is gone. Branch `feat/plex-cc`.
-PLAN closed: 8 DONE (steps 1–8), final review subagent passed all acceptance criteria.
+Anonymous watch-party app; npm-workspaces monorepo: apps/server (Socket.IO + /plex/*, :3001) +
+apps/web (Next 15, :3000). Branch `feat/robust` (cut from feat/ui @ e64879a). Plan: PLAN-robust.md,
+14 steps; progress = commits (`step N: <title>`), no Status fields in the plan file.
 
-## DONE
-- SourcePicker is one field ("YouTube link or video ID") emitting a plain string (lobby + change-video).
-- Server-side resolution in `buildVideo` (lib/chat.js): bare Plex ID first (isConfigured → parsePlexItem → getItem), then the YouTube parser; exactly two Plex-free error wordings.
-- `parsePlexItem` is bare numeric ID only (app.plex.tv / metadata-path branches removed).
-- `GET /plex/search` + `hostPasswordOk` + crypto imports removed (plex-http.js); `search` + `playableItems` removed (plex.js); stream routes untouched.
-- Dead `.source-toggle` / `.search-results` styles removed (globals.css).
-- Lobby lede + room page carry no user-visible Plex; the `kind === "plex"` player branch and title display stay (server-driven).
-- One commit per step on `feat/plex-cc`; `npm run build` exits 0; tree clean.
-- Browser test PASSED (user, 2026-11-27): create + change-video through the single-field picker works end-to-end.
+## DONE (steps 1–5, committed)
+1. Monorepo restructure — pure git mv, npm workspaces, server.js drops Next (8f15472)
+2. P0-1 process + socket error safety net (9a3d712)
+3. P0-3 MAX_ROOMS=300 total-room cap (7b9aee4)
+4. P0-4 room codes widened to ~23 bits + join placeholder (818806b)
+5. P0-2 per-IP rate limits + connection cap, XFF-aware — net.js + allowRequest gate (329de23)
 
 ## NEXT
-- None in PLAN.md.
+- Step 6: SIGTERM graceful shutdown + /healthz (apps/server/server.js only)
 
 ## REMAINING
-- None.
+- Steps 6–14: shutdown+healthz, Origin allowlist (step 7), segment-fetch cap, structured logging,
+  CSP headers, split-readiness client fixes (step 11), Fly config (step 12), Vercel wiring (step 13,
+  user-action), final verification (step 14).
 
 ## Key decisions & gotchas
-- A bare numeric string is ALWAYS tried as a Plex ID first — all-digit YouTube IDs can no longer be entered (accepted trade-off).
-- Page-facing errors never say "Plex": "That doesn't look like a valid link or ID." / "That ID isn't available on this server." (misconfiguration and unknown ID are deliberately conflated).
-- Socket `source` payload is a plain string with no `kind`; `roomClient.js` needed no edit (passes it verbatim).
-- `HOST_PASSWORD` may stay in `.env` but is no longer read by any code.
-- Internal Plex machinery untouched: `getItem`/`isConfigured`, stream-session, segment-cache, HlsSyncedPlayer, stopRoom, epoch logic, rate limits, `/plex/<room>/<epoch>/*` stream routes.
-- Repo docs (README.md, BROWSER_TEST.md) keep their Plex mentions — user decided web pages only.
-- `node -e` import tests on the chat.js/plex.js chain can hang on open handles — capture output, then kill.
-- Commit style: `step N: <title>`, one commit per step. Dev: `npm run dev` (3001). Build: `npm run build`.
+- UI COMPLETE + LOCKED on feat/ui — never reopen PLAN-ui.md/HANDOFF-ui.md design spec. Only
+  non-design client edits allowed: step 4 placeholder (done) and step 11 HLS base URL.
+- Engine gate: socket.io forwards all Server opts to engine.io; `allowRequest(req,(message,success))`
+  is honored on the websocket-only upgrade path; reject = HTTP 403. Step 7 adds the Origin check at
+  the same gate. engine.io does NO same-origin check by itself.
+- net.js: clientIp = leftmost XFF entry else handshake.address; MAX_CONNS_PER_IP=8; room:join
+  30/min, room:create 3/min (60s windows); ALLOWED_ORIGINS parsed by parseAllowedOrigins() but NOT
+  enforced until step 7. Never log chat text/names.
+- maxHttpBufferSize 4KB stays (fail-closed on emoji overflow — deliberate, step 2 note).
+- web_search is DOWN (HTTP 402) — web_fetch direct URLs only. No next/font/google (fonts local).
+- Dev: `npm run dev:server` (:3001, needs root .env) + `npm run dev:web` (:3000, needs
+  apps/web/.env.local NEXT_PUBLIC_SOCKET_URL). Test sockets need `{transports:["websocket"]}`.
+- Never touch lib/plex.js config semantics or PLAN.md (plex plan). Commits only inside
+  meandyoutube/ (HANDOFF/CONTEXT/NEW-SESSION-PROMPT files excepted).
+- One subagent at a time; checkpoint with the user after each step.
 
 ## Open BLOCKED items
 - None.
