@@ -29,6 +29,15 @@ import * as plex from "./plex.js";
 import { parsePlexItem } from "./plex-parse.js";
 import { stopRoom } from "./stream-session.js";
 import { parseVideoId } from "./youtube.js";
+import {
+  clientIp,
+  allowEvent,
+  noteConnection,
+  noteDisconnection,
+  ROOM_JOIN_PER_MIN,
+  ROOM_CREATE_PER_MIN,
+  RATE_WINDOW_MS,
+} from "./net.js";
 
 const EMPTY_ROOM_TTL = 60_000;
 
@@ -132,6 +141,7 @@ export function attachChat(io) {
   }
 
   io.on("connection", (socket) => {
+    noteConnection(socket); // P0-2: per-IP live count for the upgrade gate
     let sent = 0;
     let playerSent = 0;
     const windowTimer = setInterval(() => { sent = 0; playerSent = 0; }, 5000);
@@ -150,6 +160,10 @@ export function attachChat(io) {
     socket.on("clock", (ack) => reply(ack, Date.now()));
 
     socket.on("room:create", async (payload, ack) => {
+      // P0-2: per-IP create limit before any upstream work.
+      if (!allowEvent(clientIp(socket), "create", ROOM_CREATE_PER_MIN, RATE_WINDOW_MS).ok) {
+        return reply(ack, { ok: false, error: "Too many attempts — slow down." });
+      }
       const p = obj(payload);
       let built;
       try {
@@ -172,6 +186,10 @@ export function attachChat(io) {
     });
 
     socket.on("room:join", (payload, ack) => {
+      // P0-2: per-IP join limit — kills the room-enumeration vector (doc 03 §2 #2/#5).
+      if (!allowEvent(clientIp(socket), "join", ROOM_JOIN_PER_MIN, RATE_WINDOW_MS).ok) {
+        return reply(ack, { ok: false, error: "Too many attempts — slow down." });
+      }
       const p = obj(payload);
       enter(socket, String(p.room || "").trim().toLowerCase(), p.name, p.userId, p.color, ack);
     });
@@ -258,6 +276,7 @@ export function attachChat(io) {
 
     socket.on("disconnect", () => {
       clearInterval(windowTimer);
+      noteDisconnection(socket); // P0-2: release the per-IP live count
       leave(socket);
     });
   });

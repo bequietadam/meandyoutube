@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { Server } from "socket.io";
 import { attachChat } from "./lib/chat.js";
 import { handlePlexRequest } from "./lib/plex-http.js";
+import { allowUpgrade } from "./lib/net.js";
 
 const listenHost = "0.0.0.0";
 const port = Number(process.env.PORT) || 3001;
@@ -23,6 +24,8 @@ const io = new Server(httpServer, {
   transports: ["websocket"],
   // Leave upgrade requests for other paths (Next's dev hot reload) alone.
   destroyUpgrade: false,
+  // P0-2: per-IP connection cap at the websocket upgrade gate (forwarded to engine.io).
+  allowRequest: allowUpgrade,
 });
 attachChat(io);
 
