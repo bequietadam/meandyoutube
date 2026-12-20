@@ -36,6 +36,7 @@ const MAX_TEXT = 1000;
 const MAX_NAME = 24;
 const MAX_HISTORY = 50;
 const MAX_ROOM_SIZE = 50;
+const MAX_ROOMS = 300; // total rooms — room:create is free (YouTube = local regex), so cap the Map
 
 const ADJ = ["amber", "quiet", "brisk", "mossy", "lunar", "dusty", "swift", "clear", "bold", "misty"];
 const NOUN = ["fox", "heron", "otter", "birch", "comet", "ridge", "wren", "delta", "cedar", "finch"];
@@ -155,6 +156,10 @@ export function attachChat(io) {
         built = await buildVideo(p.source);
       } catch (err) {
         return reply(ack, { ok: false, error: err.message });
+      }
+      // P0-3: total room cap — polite rejection instead of an unbounded Map.
+      if (rooms.size >= MAX_ROOMS) {
+        return reply(ack, { ok: false, error: "Server busy — try again in a bit." });
       }
       const code = newRoomCode();
       rooms.set(code, {
