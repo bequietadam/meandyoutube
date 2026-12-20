@@ -4,6 +4,8 @@ Anonymous watch-party app (Next.js 15 App Router + custom server.js, port 3001).
 Dir: meandyoutube/. Branch: **feat/ui** (created from release/plex, tree clean).
 Scope: full pass — design + contrast P0 fix + fonts + hover/active/ARIA + light/dark theme system + mobile bottom sheet. Scope set by user, 2026-12-18.
 
+> **⏩ CURRENT STATE (2026-12-20):** UI redesign is COMPLETE + LOCKED (steps 1–17 done — see below; nothing more to do there). Step 18 (bug fix, room-closed screen: full-height shell + roomCss on fatal/join branches) is DONE + committed `4c16168` — see "BUG FIX ROUND" section. The **palette generator** side task: `generate.mjs` rework is **DONE** (Adobe artistic↔scientific mapping replicated, 18-color triad-parent layout kept, HSV internally / HSL output; 7/7 ground-truth self-checks PASS; `accent-harmonies.html` + `.png` regenerated) — **awaiting user review**. Full state, verified findings, ground truth, and next steps live in **"ACTIVE SIDE TASK — palette generator"** at the END of this file. (Palette work is under `ui-research/`, OUTSIDE the meandyoutube repo; user-directed exploration of `lib/identity.js` palette candidates — nothing is wired in.) Post-lock user request (2026-12-20, committed `42c585b`): the 5-bar sig cluster was REMOVED from the room topbar strip (markup + `.sig` CSS in `app/[code]/page.jsx`); ThemeToggle keeps its right-edge position via `margin-left:auto` on `.theme-toggle`. The "5-bar sig cluster" motif in the locked spec below is superseded by this removal. Post-lock user request #2 (2026-12-20, committed `1357bc3`): the strip's `SYNC LOCK` is now dynamic — `SYNC LOCK` / `SYNC DRIFT` (player corrected >2s drift, 3s settle window) / `SYNC OFF` (socket disconnected), via an additive `onDrift` prop on both players + socket-event listeners in `app/[code]/page.jsx` (lib/ untouched); `MEM 3` and `T+1:23` remain static decorative data.
+
 ## DONE
 - Research topics 1–4 (all docs in ui-research/ outside the repo):
   - 01-current-ui-audit.md — P0 dark-mode contrast failures (user colors 2.1–4.3:1; error red 3.0:1); phantom "Atkinson Hyperlegible" (never loaded); 420px fixed sidebar (mobile); zero hover states; aria gaps.
@@ -62,6 +64,12 @@ User reviewed the live theme switch on :3001: *"the theme transition, can you de
 ## USER FEEDBACK ROUND 4 (2026-12-20, light accent) → step 17 — RESOLVED
 User: *"can you try a version with the same teal from the dark version, in the light version?"* → EXPERIMENT commit `7c0073d` (light accent `#0F766E` → `#2DD4BF`, ink → `#0B0F11`). User then: *"revert this, and just make the light color this one: rgb(1, 100, 108)"* → **FINAL commit `96c9073`**: light `:root` `--color-accent: #01646C` (= rgb(1,100,108)), `--color-accent-ink` back to locked `#FFFFFF` (white on #01646C ≈ 6.9:1; accent-as-text on light bg ≈ 6.4:1 — BETTER than the old #0F766E ~5:1). Dark theme + system fallback untouched (#2DD4BF/#0B0F11). The #0F766E locked value is REPLACED by user decision (this supersedes the "do not improve the palette" lock for the light accent only). HMR-verified on :3001; build not re-run (token-only change, dev server left running).
 
+## BUG FIX ROUND — room-closed screen (2026-12-20) → step 18 — DONE
+User report: (1) "if the room closed while we were away, the screen (html body and main elements) isn't full height"; (2) "the button on that page isn't styled". One root cause for (2): `roomCss` was mounted ONLY in the normal-room branch — the fatal + joining branches returned early WITHOUT the `<style>`, so `.lobby .primary`/`.card`/`.error` never applied there (and `roomCss` never defined `.lobby` at all — the card recipe lived only in the lobby page's lobbyCss, which the room route never receives). (1): `.shell` had no height rule (`html,body{height:auto}`).
+**COMMIT `4c16168`** (`step 18: room-closed screen fixes — full-height shell + roomCss mounted on fatal/join branches`), exactly 1 file `app/[code]/page.jsx` (+14/−2): `const roomStyle = <style>{roomCss}</style>` hoisted + mounted in ALL THREE branches; locked `.lobby` card recipe added to roomCss; `.shell` gets `min-height:100vh;min-height:100dvh` (vh fallback first).
+Verification (subagent, CDP only, no image viewing): build clean after dev-server restart; fatal screen on live :3001 (/ZZZZ99 → "No room called"): 14/14 checks — style mounted, button 48px/8px/1px solid/cousine, card 560px + surface bg + shadow, main minHeight 900px + html/body scrollHeight ≥ 900 @1280×900, error color = dark danger rgb(242,184,176). Regression: live room created via socket.io-client (websocket-only), /swift-heron-40 → topbar styled, 3/3. Joining branch not exercised live (transient; shares the identical mount). Notes: Chrome 159 ignores /json/new?url= (use Page.navigate); headless=new clamps --window-size to the 800×600 screen (use Emulation.setDeviceMetricsOverride for height assertions).
+Caveats: lobby page (/) `.shell` still has no min-height — NOT reported, NOT touched (one-line follow-up if wanted). Fatal-branch h1 wordmark still lacks the `.logo` class (pre-existing markup, out of scope). Dev server LEFT RUNNING on :3001 (main-session background job bash-f4f8aa2a467f458c — the subagent's own job died with its crashed session).
+
 ## REMAINING (user-side only)
 - Light-mode + mobile verification in a REAL browser on the dev server (`npm run dev`, :3001) — the one deferred item; sandbox cannot do it (ignores --force-prefers-color-scheme; ≥500px CSS floor). Checklist: light palette renders (#F5F6F4 bg / teal #0F766E), ThemeToggle cycles AUTO→LIGHT→DARK with no flash, mobile ≤900px bottom sheet (48px peek → tap grabber → 62dvh), 44px targets, sticky composer.
 - Optional: merge feat/ui when satisfied (branch discipline: never mixed with feat/plex-cc / feat/room-page).
@@ -75,3 +83,78 @@ User: *"can you try a version with the same teal from the dark version, in the l
 
 ## Open BLOCKED items
 - None (web_search down remains a config issue). Light/mobile verification requires a real browser/viewport — sandbox cannot do it.
+
+---
+
+## ACTIVE SIDE TASK — palette generator → match Adobe Color wheel (2026-12-20, REWORK DONE — awaiting user review)
+
+**Not part of the locked UI.** User-directed exploration under `ui-research/` (OUTSIDE the meandyoutube repo). Goal: make the harmony modes of `ui-research/palettes/generate.mjs` resemble https://color.adobe.com/create/color-wheel. Continues the pending "Adobe split-complementary" request. Output = identity-palette candidates for `lib/identity.js`'s 10 Tailwind-500 hues — **nothing is wired in yet**. Base colors: light accent `#01646C` (user pick 2026-12-20, supersedes locked `#0F766E` for the generator); dark `#2DD4BF` (reference only). Current output: `ui-research/palettes/accent-harmonies.html` (+`.png`).
+
+### What was done this session
+- Located Adobe's harmony math. The landing HTML is static marketing; the interactive wheel is a hydrated app. Rendered the page in headless Chromium and enumerated `performance.getEntriesByType('resource')` to find the **unminified ES modules**:
+  - `HarmonyEngineExpress.js` → region-based harmony engine (fork of libs HarmonyEngine) → `/tmp/harmony-engine.js` (79,725 B).
+  - `colorwheel.js` → artistic↔scientific hue remap → `/tmp/colorwheel.js`.
+  - Deps: `ColorConversions.js` (`hsvToAllSpacesDenormalized`, `valuesToAllSpaces`), `util.js` (`isUndefinedOrNull`).
+  - Source URLs (Adobe-proprietary, "ADOBE CONFIDENTIAL" headers — do NOT commit the source): `color.adobe.com/express/code/scripts/color-shared/utils/harmony/HarmonyEngineExpress.js`, `/express/code/libs/color-components/utils/harmony/{colorwheel,ColorConversions}.js`, `/express/code/libs/color-components/utils/util.js`.
+- **Built a standalone Node harness that runs Adobe's real engine** (default export `HarmonyAdapter`): `/tmp/ae/` = `he.mjs` (harmony-engine with the 3 `import` paths rewritten to local deps) + `dep_util.js` + `colorwheel.js` + `dep_ColorConversions.js` + `run.mjs` + `package.json` `{"type":"module"}`. Engine is pure computation (no browser globals). `/tmp` is EPHEMERAL — recreate from the URLs above if needed.
+- Ran the engine for all 9 rules, base `#01646C` (hsv 184.5/99.1/42.4), count=5. **Full ground-truth output saved to `ui-research/palettes/adobe-ground-truth.txt`** (durable).
+
+### Verified harmony region angles (artistic wheel space, offset from base)
+From `Rule.*.addDependentRegions` in HarmonyEngineExpress.js:
+| rule | hue offsets (°) | notes |
+|---|---|---|
+| ANALOGOUS | 0, ±18, ±36 | radius starts 0 per angle; region order −18, +18, −36, +36, 0 |
+| COMPLEMENTARY | 0, 180 | |
+| TRIAD | 0, +120, −120 | |
+| SQUARE | 0, +90, 180, −90 | |
+| COMPOUND | 0, 180, −30, −150 | base + complement + ±30 of each |
+| SPLIT_COMPLEMENTARY | 0, **162, 198** | = complement **∓18** — NOT ±30 |
+| DOUBLE_SPLIT_COMPLEMENTARY | 30, 150, −150, −30 | fixed regions |
+| MONOCHROMATIC | 0 | radius/value spread |
+| SHADES | 0 | height/value spread; delta=0.80/len, height cap 0.9, floor 0.1 unless showTints |
+
+- `MIN_SWATCHES_FOR_EACH_HARMONY`: ANALOGOUS 3, COMPLEMENTARY 2, TRIAD 3, SQUARE 4, MONOCHROMATIC 2, SPLIT_COMPL 3, DOUBLE_SPLIT 4, COMPOUND 4, SHADES 2, CUSTOM 2. `MAX_NUMBER_OF_SWATCHES = 10`.
+- Saturation/value: region `radius`(0–1)→saturation %, `height`(0–1)→value %. Per-rule radius math, e.g. `zeroRadius=−1/(n+1)`, angle radii start 0 and step `−1/n`.
+
+### CRITICAL — artistic ↔ scientific hue mapping
+Adobe computes harmony offsets in **"artistic" wheel space**, then maps to scientific HSV:
+1. base artistic angle = `scientificToArtisticSmooth(base_hsv.h)`
+2. each region angle is an **offset added to the base artistic angle**
+3. output scientific hue = `artisticToScientificSmooth(derived.artistic_angle)`
+- `artisticToScientificSmooth` piecewise-linear: [0,60]→[0,35], [60,122]→[35,60], [122,165]→[60,120], [165,218]→[120,180], [218,275]→[180,240], [275,330]→[240,300], [330,360]→[300,360]. Inverse in `scientificToArtisticSmooth`.
+- **CONSEQUENCE: output hue offsets ≠ literal region angles; they depend on the base hue.** E.g. base 184.5° → Adobe "complementary" outputs ≈ **24.7°** (NOT 4.5°); analogous outputs ≈ base −20.5/+18.5/−40.5/+37.5. Any "resemble Adobe" rework must either replicate this mapping or accept approximate offsets.
+
+### Current generate.mjs vs Adobe (the gap)
+- Current (HSL-based): triad `{H, H+120, H+240}`; per triad parent T → split `{T+150, T+180, T+210}` and analogous `{T−45, T+45}`; 3 presets (DEEP/VIVID/MUTED) = same 18 hues, different S/L.
+- Adobe: split-complementary = complement **∓18** (not ±30); analogous = **±18/±36** (not ±45); works in **HSV** + artistic mapping; per-rule swatch sets (not a combined 18-color layout).
+- **Design decision needed:** (a) replicate the artistic↔scientific mapping in generate.mjs for exact fidelity, vs (b) use region angles as approximate HSL offsets (simpler). Also decide whether to keep the 18-color triad-parent layout or switch to Adobe's per-rule sets.
+
+### User decisions (2026-12-20, turn 1)
+- **Exact fidelity**: replicate the artistic↔scientific mapping (not approximate HSL offsets).
+- **Keep the 18-color triad-parent layout** (not Adobe per-rule sets).
+- **HSV internally, HSL output**: hues via Adobe's HSV/artistic math; S/L treatments stay HSL (DEEP/VIVID/MUTED unchanged).
+
+### REWORK DONE (2026-12-20) — what changed in `generate.mjs`
+- Added `artisticToScientific`/`scientificToArtistic` piecewise-linear remap (ART2SCI breakpoint table from colorwheel.js).
+- Harmony now: base artistic angle = `scientificToArtistic(184.5)` ≈ 222.3°; triad = artistic {0, −120, +120} (order matches ground truth); per triad parent T: split = artistic {+162, +180, +198} (complement ∓18, center kept for 3-per-parent), analogous = artistic {−36, +36} (Adobe's widest analogous step; was ±45). Each offset added in artistic space, mapped back to scientific.
+- **Ground-truth self-check baked into the script** (runs every generation, exits 1 on FAIL): 7 expected hues from `adobe-ground-truth.txt` compared as `floor(computed) == printed integer` (the ground truth prints truncated degrees). Result: **7/7 PASS** — triad 52.04/324.52, complementary 24.65, split 14.15/35.11, analogous(±36) 144.07/222.38.
+- HTML updated: formula box (artistic offsets + remap), row labels (∓18° split, ±36° analogous), notes (remap explanation, changes vs previous sheet, ground-truth cross-reference); swatch angles now 1-decimal.
+- `accent-harmonies.html` regenerated; `accent-harmonies.png` re-captured via headless Chromium at 1240×1750 (content height measured 1725px — no clipping). Stale `.chrome-tmp/SingletonLock` removed to make the capture run.
+- New palette output (DEEP preset example): triad `#01646c #6c5e01 #6c0140` (teal / olive / magenta — note the triad parents MOVED vs the old sheet: 52.0°/324.5° instead of 64.5°/304.5°, because the artistic remap is non-uniform).
+
+### v2 (2026-12-20, user-directed, done via subagent) — AWAITING USER REVIEW
+- User: remove split-complementaries; palette = **2 accents + triad + analogous contrasts**; **VIVID for light theme, MUTED for dark theme**.
+- New composition (11 colors, single hue family from base #01646C): ACCENTS row = #01646C + #2DD4BF at TRUE values (no treatment, both views); TRIAD ×3 = artistic {0,−120,+120} → 184.5/52.0/324.5°; ANALOGOUS = per triad parent artistic ±36 → 6 hues grouped "of X°". Split-complementaries fully removed (code, EXPECTED, HTML).
+- Two theme views replace the 3 presets: **Light theme — VIVID** (S85/L52): triad #1ddded #edd11d #ed1d98, analogous #1ded70 #1d5aed #ed9f1d #9eed1d #931ded #ed421d. **Dark theme — MUTED** (S50/L48): triad #3daeb8 #b8a73d #b83d86, analogous #3db86e #3d61b8 #b88a3d #89b83d #833db8 #b8533d.
+- Self-check kept (triad/analog/complementary sanity), exit 0, all PASS — independently re-run in main session.
+- `accent-harmonies.html` regenerated; PNG re-captured 1240×1247 (content 1222px). CSS: preset classes → `.theme`, refs column dropped (accents now a row), accent left-border on theme h2.
+
+### Remaining
+1. User reviews `ui-research/palettes/accent-harmonies.html` (+`.png`) — the checkpoint.
+2. Optional follow-ups if the user wants: per-rule Adobe-style sections; analogous ±18° variant; HSV S/V treatments per Adobe's per-rule radius/height math; dark-theme hues re-derived from the dark accent #2DD4BF instead of the light accent (currently one family from #01646C, accents true-value in both views).
+3. Cleanup done: pid 61953 gone, no `.adobe-probe/`, port 9444 free. `/tmp/ae` harness remains ephemeral (Adobe-proprietary; findings + ground truth are the durable artifacts).
+
+### Gotchas (this task)
+- `web_search` DOWN (HTTP 402, user-side). Use `web_fetch`/`curl` + headless Chromium CDP for web content.
+- Adobe landing HTML is static; the wheel is a hydrated app — must render headlessly to discover the JS bundles.
+- Harness files are Adobe-proprietary; the durable artifact is the findings + `adobe-ground-truth.txt`, not the source.
