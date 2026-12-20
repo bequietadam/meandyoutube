@@ -10,10 +10,20 @@ this app — one shared transcode per room, never a per-viewer stream.
 
 ```bash
 npm install
-npm run dev                      # http://localhost:3000
 ```
 
-Production: `npm run build && npm start`. Open the app in two windows to try it.
+Development — two terminals:
+
+```bash
+npm run dev:server               # Socket.IO + /plex/* on http://localhost:3001
+npm run dev:web                  # http://localhost:3000
+```
+
+`dev:web` needs a gitignored `apps/web/.env.local` containing
+`NEXT_PUBLIC_SOCKET_URL=http://localhost:3001`.
+
+Production: `npm run build` (web) and `npm run start` (server). Open the app in
+two windows to try it.
 
 ### Render setup: always-on, exactly one instance
 

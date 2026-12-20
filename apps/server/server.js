@@ -1,22 +1,20 @@
-// Custom Next.js server: serves the app and Socket.IO on the same port.
-//   dev:  npm run dev        prod: npm run build && npm start
+// Socket.IO + /plex/* on one port — the API backend for the Next.js app in apps/web.
+//   dev:  npm run dev:server        prod: npm run start (from the repo root)
 import { createServer } from "node:http";
-import next from "next";
 import { Server } from "socket.io";
 import { attachChat } from "./lib/chat.js";
 import { handlePlexRequest } from "./lib/plex-http.js";
 
-const dev = process.env.NODE_ENV !== "production";
 const listenHost = "0.0.0.0";
 const port = Number(process.env.PORT) || 3001;
 
-let handle;
 const httpServer = createServer((req, res) => {
   if (handlePlexRequest(req, res)) return;
-  handle(req, res);
+  // Nothing else is served here (the UI is apps/web) — answer 404 so unmatched
+  // requests don't hang.
+  res.writeHead(404, { "content-type": "text/plain" });
+  res.end("Not found.");
 });
-const app = next({ dev, hostname: "localhost", port, httpServer });
-handle = app.getRequestHandler();
 
 const io = new Server(httpServer, {
   serveClient: false,
@@ -28,7 +26,6 @@ const io = new Server(httpServer, {
 });
 attachChat(io);
 
-await app.prepare();
 httpServer.listen(port, listenHost, () => {
   console.log(`Ready on http://localhost:${port} (Socket.IO at /socket.io)`);
 });
