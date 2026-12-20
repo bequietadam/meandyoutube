@@ -1,4 +1,4 @@
-// Per-IP rate limits + connection cap (P0-2, doc 03 §5).
+// Per-IP rate limits + connection cap + Origin allowlist (P0-2, P1-6; doc 03 §5).
 // Behind Fly's single trusted proxy, handshake.address is Fly's internal address, so the
 // client IP is parsed from X-Forwarded-For — leftmost entry only, never the whole chain
 // (doc 03 §2 #5). Event limits are the real shield; the upgrade gate is check-only, so a
@@ -9,7 +9,7 @@ export const ROOM_JOIN_PER_MIN = 30;
 export const ROOM_CREATE_PER_MIN = 3;
 export const RATE_WINDOW_MS = 60_000;
 
-// Step 7 consumes this; enforcement is deliberately NOT done here yet.
+// Consumed by allowUpgrade() below (step 7 / P1-6).
 export function parseAllowedOrigins() {
   const raw = process.env.ALLOWED_ORIGINS;
   if (!raw) return new Set();
@@ -66,8 +66,20 @@ export function noteDisconnection(socket) {
 }
 
 // engine.io allowRequest hook (websocket-only server: every client hits this gate).
-// Check-only against the live count; step 7 adds the Origin check here.
+// P1-6 (doc 03 §5; CSWSH rationale doc 02 §4.1): engine.io 6.x performs NO
+// same-origin check, so the Origin allowlist lives here. Browsers always send
+// Origin on a WS upgrade; a present Origin not in ALLOWED_ORIGINS is rejected —
+// fail-closed: an empty/unset allowlist rejects every browser Origin (prod sets
+// it via fly secrets, step 12). Absent/empty Origin is allowed: CSWSH is a
+// browser attack and rejecting absent Origin would break Node tooling. The
+// Origin value is never logged. Check is stateless and runs first; the per-IP
+// connection cap follows unchanged.
 export function allowUpgrade(req, done) {
+  const origin = String(req.headers.origin ?? "").trim();
+  if (origin && !parseAllowedOrigins().has(origin)) {
+    done("Origin not allowed.", false);
+    return;
+  }
   const ip = clientIpFromReq(req);
   if ((live.get(ip) ?? 0) >= MAX_CONNS_PER_IP) {
     done("Too many connections — slow down.", false);
