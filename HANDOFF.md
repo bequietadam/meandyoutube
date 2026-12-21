@@ -4,20 +4,28 @@ Anonymous watch-party app; npm-workspaces monorepo: apps/server (Socket.IO + /pl
 apps/web (Next 15, :3000). Branch `feat/robust` (cut from feat/ui @ e64879a). Plan: PLAN-robust.md,
 14 steps; progress = commits (`step N: <title>`), no Status fields in the plan file.
 
-## DONE (steps 1–5, committed)
+## DONE (steps 1–11, committed)
 1. Monorepo restructure — pure git mv, npm workspaces, server.js drops Next (8f15472)
 2. P0-1 process + socket error safety net (9a3d712)
 3. P0-3 MAX_ROOMS=300 total-room cap (7b9aee4)
 4. P0-4 room codes widened to ~23 bits + join placeholder (818806b)
 5. P0-2 per-IP rate limits + connection cap, XFF-aware — net.js + allowRequest gate (329de23)
+   (+ fix 9bc74ff: clientIp XFF fallback — no literal "undefined" without the header)
+6. P1-5 SIGTERM graceful shutdown + /healthz (ac71ab2)
+7. P1-6 Origin allowlist on WS upgrade — fail-closed, absent Origin allowed (5ff1f3c)
+8. P1-7 segment-fetch concurrency cap — FETCH_CAP=10 module-level semaphore (788750f)
+9. P1-9 minimal structured logging — lib/log.js, JSON events, privacy-clean (876c970)
+10. P1-8 security headers + locked CSP in apps/web (8d2675a)
+11. Split-readiness: HLS base from env + null-ack guard + /plex CORS (412cb50)
 
 ## NEXT
-- Step 6: SIGTERM graceful shutdown + /healthz (apps/server/server.js only)
+- Step 12: Fly deployment config — Dockerfile + fly.toml + .dockerignore (no app-code changes;
+  actual deploy is a user action — needs `fly auth login`; docker/fly CLIs NOT on this machine)
 
 ## REMAINING
-- Steps 6–14: shutdown+healthz, Origin allowlist (step 7), segment-fetch cap, structured logging,
-  CSP headers, split-readiness client fixes (step 11), Fly config (step 12), Vercel wiring (step 13,
-  user-action), final verification (step 14).
+- Steps 12–14: Fly config (12), Vercel wiring (13, user-action), final verification (14).
+- Deferred follow-up for step 14 fix-forward: `apps/web/lib/roomClient.js:86` (emitWithTimeout)
+  has the same unguarded `res.ok` null-ack family as step 11's fix (flagged by step 11 subagent).
 
 ## Key decisions & gotchas
 - UI COMPLETE + LOCKED on feat/ui — never reopen PLAN-ui.md/HANDOFF-ui.md design spec. Only
