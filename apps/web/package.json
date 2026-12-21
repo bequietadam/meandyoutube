@@ -7,6 +7,7 @@
     "build": "next build"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "hls.js": "^1.7.4",
     "next": "^15.0.0",
     "react": "^19.0.0",

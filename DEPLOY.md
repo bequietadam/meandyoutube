@@ -158,6 +158,15 @@ with CACHE_MB=128). Pin it explicitly:
 - [ ] **Usage alert** set (Project → Settings / account spending limits). Hobby **pauses** the
   project on quota exceedance with a 30-day wait (doc 02 §1.1). Realistic consumption is tiny
   (no API routes; HLS segments never touch Vercel — doc 02 §1.3/§3).
+- [ ] **Enable Web Analytics** — Vercel dashboard → your project → **Analytics** → **Enable**
+  (the tracking code ships with the `feat: Vercel Web Analytics` commit, out-of-plan
+  2026-12-21). ⚠️ Enable BEFORE the first deploy, or redeploy after enabling: deploying the
+  tracking code before enabling makes `script.js` 404 and collects nothing (Vercel
+  troubleshooting docs). Enabling adds `/_vercel/insights/*` + `/<unique-path>/*` routes after
+  the next deploy. Hobby = 50k events/month included, **page views only** (custom events are
+  Pro+); overage = collection pauses after a 3-day grace, never billed. Room-code redaction is
+  built in (`apps/web/components/VercelAnalytics.jsx`): room page views are tracked as `/room`
+  — the join code never leaves the browser.
 - [ ] If you chose the feat/robust path in Part 1: Settings → Git → Production Branch →
   `feat/robust`. Otherwise confirm it builds `main` (post-merge).
 - [ ] **Deploy.** First build takes a few minutes; watch the build log for CSP/CORS surprises.
@@ -173,6 +182,8 @@ with CACHE_MB=128). Pin it explicitly:
 - [ ] DevTools → Network: opening the lobby shows the socket.io request going to
   `wss://meandyoutube-server.fly.dev/socket.io/...` and status 101 (Switching Protocols).
 - [ ] DevTools → Console: no CSP violations (if any → Fly app name vs CSP mismatch).
+- [ ] Web Analytics (after a few visits — not instant): Vercel dashboard → Analytics shows
+  page views; room visits appear as `/room` and NO `/word-word-12345` URLs (redaction working).
 
 ### B. YouTube room (the core flow — two browsers)
 

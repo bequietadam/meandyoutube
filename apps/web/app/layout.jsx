@@ -1,4 +1,5 @@
 import localFont from "next/font/local";
+import VercelAnalytics from "../components/VercelAnalytics";
 import "./globals.css";
 
 const cousine = localFont({
@@ -45,7 +46,12 @@ export default function RootLayout({ children }) {
             run after first paint). Sets data-theme before any CSS applies. */}
         <script id="theme-init" dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* Web Analytics (out-of-plan, user-approved 2026-12-21) — room-code
+            redaction lives in the wrapper; see components/VercelAnalytics.jsx */}
+        <VercelAnalytics />
+      </body>
     </html>
   );
 }
