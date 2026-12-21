@@ -82,7 +82,7 @@ function emitWithTimeout(event, payload, me) {
     await store.ready;
     return new Promise((resolve, reject) => {
       s.timeout(8000).emit(event, payload, (err, res) => {
-        if (err) return reject(new Error("The server didn’t respond. Try again."));
+        if (err || !res) return reject(new Error("The server didn’t respond. Try again."));
         if (!res.ok) return reject(new Error(res.error));
         remember(res, me);
         resolve(res);
