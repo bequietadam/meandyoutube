@@ -6,6 +6,7 @@ import { attachChat } from "./lib/chat.js";
 import { handlePlexRequest } from "./lib/plex-http.js";
 import { allowUpgrade } from "./lib/net.js";
 import { stopRoom } from "./lib/stream-session.js";
+import { log } from "./lib/log.js";
 
 const listenHost = "0.0.0.0";
 const port = Number(process.env.PORT) || 3001;
@@ -43,31 +44,27 @@ const io = new Server(httpServer, {
 attachChat(io);
 
 httpServer.listen(port, listenHost, () => {
-  console.log(`Ready on http://localhost:${port} (Socket.IO at /socket.io)`);
+  log("server:listen", { port }); // P1-9: replaces the old human startup banner
 });
 
 // P0-1 safety net: socket.io does NOT catch throws inside event handlers — one
 // bad handler would otherwise kill the process and every room with it. Log
 // loudly and keep running; in-process state may be inconsistent after a crash.
-// (JSON shape matches the structured-logging format step 9 standardizes.)
+// (Logged via lib/log.js — the step 9 structured-logging helper.)
 process.on("uncaughtException", (err) => {
-  console.log(JSON.stringify({
-    t: new Date().toISOString(),
-    event: "process:error",
+  log("process:error", {
     kind: "uncaughtException",
     message: err?.message ?? String(err),
     stack: err?.stack,
-  }));
+  });
 });
 process.on("unhandledRejection", (reason) => {
   const err = reason instanceof Error ? reason : new Error(String(reason));
-  console.log(JSON.stringify({
-    t: new Date().toISOString(),
-    event: "process:error",
+  log("process:error", {
     kind: "unhandledRejection",
     message: err.message,
     stack: err.stack,
-  }));
+  });
 });
 
 // P1-5: graceful shutdown on SIGTERM (doc 01 §3, doc 03 §5 P1-5). Fly deploys
@@ -78,14 +75,9 @@ process.on("unhandledRejection", (reason) => {
 const FORCE_EXIT_MS = 25_000; // safety net < Fly kill_timeout 30 s (step 12)
 let shuttingDown = false;
 
-// Same JSON log shape as the process:error handlers above; never log room
-// payloads or user data — counts and phases only.
-const shutdownLog = (phase, extra) => console.log(JSON.stringify({
-  t: new Date().toISOString(),
-  event: "server:shutdown",
-  phase,
-  ...extra,
-}));
+// Same JSON log shape as the process:error handlers above (via lib/log.js); never
+// log room payloads or user data — counts and phases only.
+const shutdownLog = (phase, extra) => log("server:shutdown", { phase, ...extra });
 
 process.on("SIGTERM", async () => {
   if (shuttingDown) return;

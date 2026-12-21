@@ -18,6 +18,7 @@
 import { randomUUID } from "node:crypto";
 import * as plex from "./plex.js";
 import { SegmentCache } from "./segment-cache.js";
+import { log } from "./log.js";
 
 const M3U8_TYPE = "application/vnd.apple.mpegurl";
 const SEGMENT_TYPE_FALLBACK = "video/mp2t";
@@ -171,6 +172,9 @@ export async function stopRoom(code) {
   const all = sessions();
   const sess = all.get(code);
   if (!sess) return; // safe no-op for YouTube rooms and unknown codes
+  // P1-9: a session exists only for a real Plex transcode, so this event means
+  // "a Plex session was actually stopped" — never logged for YouTube/unknown no-ops.
+  log("transcode:stop", { code });
   all.delete(code);
   cache.clear(code);
   for (const key of [...segmentTypes.keys()]) {

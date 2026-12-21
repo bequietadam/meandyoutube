@@ -38,6 +38,7 @@ import {
   ROOM_CREATE_PER_MIN,
   RATE_WINDOW_MS,
 } from "./net.js";
+import { log } from "./log.js";
 
 const EMPTY_ROOM_TTL = 60_000;
 
@@ -112,7 +113,11 @@ export function attachChat(io) {
       room.deleteTimer = setTimeout(() => {
         // Stop the transcode when the room is deleted, not on the last leave: a refresh
         // goes through the timer, and must not kill the transcode.
-        if (room.users.size === 0 && rooms.get(code) === room) { rooms.delete(code); stopRoom(code); }
+        if (room.users.size === 0 && rooms.get(code) === room) {
+          rooms.delete(code);
+          log("room:delete", { code }); // P1-9: only place rooms.delete happens
+          stopRoom(code);
+        }
       }, EMPTY_ROOM_TTL);
       return;
     }
@@ -141,6 +146,7 @@ export function attachChat(io) {
   }
 
   io.on("connection", (socket) => {
+    log("socket:connect", { id: socket.id, ip: clientIp(socket) }); // P1-9: socket.io id + client IP
     noteConnection(socket); // P0-2: per-IP live count for the upgrade gate
     let sent = 0;
     let playerSent = 0;
@@ -149,19 +155,19 @@ export function attachChat(io) {
     // P0-1 safety net: log-and-drop so one bad socket event can't kill the
     // process (socket.io does not catch throws in handlers). Never log payloads.
     socket.on("error", (err) => {
-      console.log(JSON.stringify({
-        t: new Date().toISOString(),
-        event: "socket:error",
+      log("socket:error", {
         id: socket.id,
         message: err?.message ?? String(err),
-      }));
+      });
     });
 
     socket.on("clock", (ack) => reply(ack, Date.now()));
 
     socket.on("room:create", async (payload, ack) => {
       // P0-2: per-IP create limit before any upstream work.
-      if (!allowEvent(clientIp(socket), "create", ROOM_CREATE_PER_MIN, RATE_WINDOW_MS).ok) {
+      const ip = clientIp(socket);
+      if (!allowEvent(ip, "create", ROOM_CREATE_PER_MIN, RATE_WINDOW_MS).ok) {
+        log("ratelimit:hit", { ip, kind: "create" }); // P1-9
         return reply(ack, { ok: false, error: "Too many attempts — slow down." });
       }
       const p = obj(payload);
@@ -182,12 +188,15 @@ export function attachChat(io) {
         video: { ...built.video, rev: 0, playing: false, time: 0, at: Date.now() },
         stream: built.stream,
       });
+      log("room:create", { code, ip }); // P1-9: code + creator IP only, never the name
       enter(socket, code, p.name, undefined, p.color, ack);
     });
 
     socket.on("room:join", (payload, ack) => {
       // P0-2: per-IP join limit — kills the room-enumeration vector (doc 03 §2 #2/#5).
-      if (!allowEvent(clientIp(socket), "join", ROOM_JOIN_PER_MIN, RATE_WINDOW_MS).ok) {
+      const ip = clientIp(socket);
+      if (!allowEvent(ip, "join", ROOM_JOIN_PER_MIN, RATE_WINDOW_MS).ok) {
+        log("ratelimit:hit", { ip, kind: "join" }); // P1-9
         return reply(ack, { ok: false, error: "Too many attempts — slow down." });
       }
       const p = obj(payload);
@@ -277,6 +286,8 @@ export function attachChat(io) {
     socket.on("disconnect", () => {
       clearInterval(windowTimer);
       noteDisconnection(socket); // P0-2: release the per-IP live count
+      // P1-9: log BEFORE leave() nulls socket.data.room, so the room is still known.
+      log("socket:disconnect", { id: socket.id, room: socket.data.room ?? null });
       leave(socket);
     });
   });
