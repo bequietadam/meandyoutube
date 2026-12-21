@@ -9,14 +9,21 @@
 // { users, history, video, stream, deleteTimer? }); the transcode sessions and
 // opaque pl/seg ids live in lib/stream-session.js.
 import * as streamSession from "./stream-session.js";
+import { parseAllowedOrigins } from "./net.js";
 
 const M3U8_TYPE = "application/vnd.apple.mpegurl";
 const ROOM_RE = /^[a-z0-9-]+$/;
 const DIGITS_RE = /^\d+$/;
 
 // Every /plex/ response carries nosniff; a finished response is never re-sent.
+// hls.js loads playlists/segments via XHR, so cross-origin playback needs CORS
+// for allowed origins (GET simple requests only — no preflight, no credentials).
 function send(res, status, body, headers) {
   if (res.writableEnded) return;
+  const origin = res.req?.headers?.origin;
+  if (origin && parseAllowedOrigins().has(origin)) {
+    headers = { ...headers, "Access-Control-Allow-Origin": origin, "Vary": "Origin" };
+  }
   res.writeHead(status, { "X-Content-Type-Options": "nosniff", ...headers });
   res.end(body);
 }

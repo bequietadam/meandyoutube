@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react";
 
 const MAX_FATAL_RETRIES = 3;
 
+// Where the Socket.IO server lives; empty base → same-origin (local single-server mode).
+const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || undefined;
+const PLEX_BASE = SOCKET_URL ? new URL(SOCKET_URL).origin : "";
+
 /**
  * An HLS (Plex transcode) player kept in sync with the room. Same idea as SyncedPlayer:
  *
@@ -80,7 +84,7 @@ export default function HlsSyncedPlayer({ room, initial, initialStream, socket, 
       else video.pause();
     };
 
-    const url = () => `/plex/${encodeURIComponent(room)}/${stream.epoch}/index.m3u8`;
+    const url = () => `${PLEX_BASE}/plex/${encodeURIComponent(room)}/${stream.epoch}/index.m3u8`;
 
     const destroyHls = () => { if (hls) { hls.destroy(); hls = null; } };
 

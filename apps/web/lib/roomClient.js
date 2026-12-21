@@ -122,7 +122,7 @@ export function changeVideo(source) {
   return new Promise((resolve, reject) => {
     if (!store.socket) return reject(new Error("Not connected."));
     store.socket.timeout(5000).emit("video:change", { source }, (err, res) => {
-      if (err) return reject(new Error("The server didn’t respond. Try again."));
+      if (err || !res) return reject(new Error("The server didn't respond. Try again."));
       if (!res.ok) return reject(new Error(res.error));
       resolve();
     });
