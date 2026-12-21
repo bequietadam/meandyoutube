@@ -4,7 +4,7 @@ Anonymous watch-party app (Next.js 15 App Router + custom server.js, port 3001).
 Dir: meandyoutube/. Branch: **feat/ui** (created from release/plex, tree clean).
 Scope: full pass — design + contrast P0 fix + fonts + hover/active/ARIA + light/dark theme system + mobile bottom sheet. Scope set by user, 2026-12-18.
 
-> **⏩ CURRENT STATE (2026-12-20):** UI redesign is COMPLETE + LOCKED (steps 1–17 done — see below; nothing more to do there). Step 18 (bug fix, room-closed screen: full-height shell + roomCss on fatal/join branches) is DONE + committed `4c16168` — see "BUG FIX ROUND" section. The **palette generator** side task: `generate.mjs` rework is **DONE** (Adobe artistic↔scientific mapping replicated, 18-color triad-parent layout kept, HSV internally / HSL output; 7/7 ground-truth self-checks PASS; `accent-harmonies.html` + `.png` regenerated) — **awaiting user review**. Full state, verified findings, ground truth, and next steps live in **"ACTIVE SIDE TASK — palette generator"** at the END of this file. (Palette work is under `ui-research/`, OUTSIDE the meandyoutube repo; user-directed exploration of `lib/identity.js` palette candidates — nothing is wired in.) Post-lock user request (2026-12-20, committed `42c585b`): the 5-bar sig cluster was REMOVED from the room topbar strip (markup + `.sig` CSS in `app/[code]/page.jsx`); ThemeToggle keeps its right-edge position via `margin-left:auto` on `.theme-toggle`. The "5-bar sig cluster" motif in the locked spec below is superseded by this removal. Post-lock user request #2 (2026-12-20, committed `1357bc3`): the strip's `SYNC LOCK` is now dynamic — `SYNC LOCK` / `SYNC DRIFT` (player corrected >2s drift, 3s settle window) / `SYNC OFF` (socket disconnected), via an additive `onDrift` prop on both players + socket-event listeners in `app/[code]/page.jsx` (lib/ untouched); `MEM 3` and `T+1:23` remain static decorative data.
+> **⏩ CURRENT STATE (2026-12-21):** UI redesign is COMPLETE + LOCKED (steps 1–17 done — see below; nothing more to do there). Step 18 (bug fix, room-closed screen: full-height shell + roomCss on fatal/join branches) is DONE + committed `4c16168` — see "BUG FIX ROUND" section. The **palette generator** side task is **DONE + USER-APPROVED (2026-12-21)**: v2 composition = 11 colors (2 true-value accents + triad + analogous ±36°, light=VIVID / dark=MUTED), Adobe artistic↔scientific mapping replicated, 5/5 ground-truth self-checks PASS, `accent-harmonies.html` + `.png` verified current (PNG re-captured 2026-12-21 at exact content height). Full state, verified findings, ground truth, and next steps live in **"ACTIVE SIDE TASK — palette generator"** at the END of this file. (Palette work is under `ui-research/`, OUTSIDE the meandyoutube repo; user-directed exploration of `lib/identity.js` palette candidates — nothing is wired in.) Post-lock user request (2026-12-20, committed `42c585b`): the 5-bar sig cluster was REMOVED from the room topbar strip (markup + `.sig` CSS in `app/[code]/page.jsx`); ThemeToggle keeps its right-edge position via `margin-left:auto` on `.theme-toggle`. The "5-bar sig cluster" motif in the locked spec below is superseded by this removal. Post-lock user request #2 (2026-12-20, committed `1357bc3`): the strip's `SYNC LOCK` is now dynamic — `SYNC LOCK` / `SYNC DRIFT` (player corrected >2s drift, 3s settle window) / `SYNC OFF` (socket disconnected), via an additive `onDrift` prop on both players + socket-event listeners in `app/[code]/page.jsx` (lib/ untouched); `MEM 3` and `T+1:23` remain static decorative data.
 
 ## DONE
 - Research topics 1–4 (all docs in ui-research/ outside the repo):
@@ -86,7 +86,7 @@ Caveats: lobby page (/) `.shell` still has no min-height — NOT reported, NOT t
 
 ---
 
-## ACTIVE SIDE TASK — palette generator → match Adobe Color wheel (2026-12-20, REWORK DONE — awaiting user review)
+## ACTIVE SIDE TASK — palette generator → match Adobe Color wheel (2026-12-20 v2 DONE — USER-APPROVED 2026-12-21)
 
 **Not part of the locked UI.** User-directed exploration under `ui-research/` (OUTSIDE the meandyoutube repo). Goal: make the harmony modes of `ui-research/palettes/generate.mjs` resemble https://color.adobe.com/create/color-wheel. Continues the pending "Adobe split-complementary" request. Output = identity-palette candidates for `lib/identity.js`'s 10 Tailwind-500 hues — **nothing is wired in yet**. Base colors: light accent `#01646C` (user pick 2026-12-20, supersedes locked `#0F766E` for the generator); dark `#2DD4BF` (reference only). Current output: `ui-research/palettes/accent-harmonies.html` (+`.png`).
 
@@ -142,16 +142,23 @@ Adobe computes harmony offsets in **"artistic" wheel space**, then maps to scien
 - `accent-harmonies.html` regenerated; `accent-harmonies.png` re-captured via headless Chromium at 1240×1750 (content height measured 1725px — no clipping). Stale `.chrome-tmp/SingletonLock` removed to make the capture run.
 - New palette output (DEEP preset example): triad `#01646c #6c5e01 #6c0140` (teal / olive / magenta — note the triad parents MOVED vs the old sheet: 52.0°/324.5° instead of 64.5°/304.5°, because the artistic remap is non-uniform).
 
-### v2 (2026-12-20, user-directed, done via subagent) — AWAITING USER REVIEW
+### v2 (2026-12-20, user-directed, done via subagent) — USER-APPROVED 2026-12-21
 - User: remove split-complementaries; palette = **2 accents + triad + analogous contrasts**; **VIVID for light theme, MUTED for dark theme**.
 - New composition (11 colors, single hue family from base #01646C): ACCENTS row = #01646C + #2DD4BF at TRUE values (no treatment, both views); TRIAD ×3 = artistic {0,−120,+120} → 184.5/52.0/324.5°; ANALOGOUS = per triad parent artistic ±36 → 6 hues grouped "of X°". Split-complementaries fully removed (code, EXPECTED, HTML).
 - Two theme views replace the 3 presets: **Light theme — VIVID** (S85/L52): triad #1ddded #edd11d #ed1d98, analogous #1ded70 #1d5aed #ed9f1d #9eed1d #931ded #ed421d. **Dark theme — MUTED** (S50/L48): triad #3daeb8 #b8a73d #b83d86, analogous #3db86e #3d61b8 #b88a3d #89b83d #833db8 #b8533d.
 - Self-check kept (triad/analog/complementary sanity), exit 0, all PASS — independently re-run in main session.
 - `accent-harmonies.html` regenerated; PNG re-captured 1240×1247 (content 1222px). CSS: preset classes → `.theme`, refs column dropped (accents now a row), accent left-border on theme h2.
 
+### Final verification + approval (2026-12-21) — checkpoint PASSED
+- Fresh-session verification: `generate.mjs` re-run on disk — **5/5 ground-truth self-checks PASS** (v2 check set — the split-complementary check went with the removed mode), exit 0.
+- `accent-harmonies.html` confirmed **byte-identical** to the generator output (deterministic; nothing stale on disk).
+- `accent-harmonies.png` **re-captured** from the current HTML via headless CDP (the old PNG predated the last HTML write by 1 min): exactly **1240×1222 @ dpr 1** = measured content height (the old 1247px capture carried 25px of extra background). Chromium exited, port 9445 free, SingletonLock cleaned.
+- **USER APPROVED the checkpoint (2026-12-21):** palette v2 stands as-is. No optional follow-ups chosen — per-rule Adobe sections, ±18° analogous variant, HSV S/V treatments (Adobe radius/height math), and re-deriving dark hues from #2DD4BF are all declined/deferred (available later if wanted).
+- Repo note: `meandyoutube/` is checked out on `feat/robust` (cut from feat/ui @ e64879a — see HANDOFF.md); feat/ui is intact. The palette work lives OUTSIDE the repo (`ui-research/`) and commits nothing there; this handoff note is the repo-side record.
+
 ### Remaining
-1. User reviews `ui-research/palettes/accent-harmonies.html` (+`.png`) — the checkpoint.
-2. Optional follow-ups if the user wants: per-rule Adobe-style sections; analogous ±18° variant; HSV S/V treatments per Adobe's per-rule radius/height math; dark-theme hues re-derived from the dark accent #2DD4BF instead of the light accent (currently one family from #01646C, accents true-value in both views).
+1. ~~User reviews `ui-research/palettes/accent-harmonies.html` (+`.png`) — the checkpoint.~~ **DONE — approved 2026-12-21** (see "Final verification + approval" above).
+2. Optional follow-ups — **not chosen at approval (2026-12-21)**, still available if wanted later: per-rule Adobe-style sections; analogous ±18° variant; HSV S/V treatments per Adobe's per-rule radius/height math; dark-theme hues re-derived from the dark accent #2DD4BF instead of the light accent (currently one family from #01646C, accents true-value in both views).
 3. Cleanup done: pid 61953 gone, no `.adobe-probe/`, port 9444 free. `/tmp/ae` harness remains ephemeral (Adobe-proprietary; findings + ground truth are the durable artifacts).
 
 ### Gotchas (this task)
