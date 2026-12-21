@@ -4,7 +4,7 @@
 //   clock                          -> ack(serverTimeMs)   (used by clients to measure clock offset)
 //   room:create {name, source, color?}
 //       -> ack {ok, room, you, users, history, video, stream} | {ok:false, error}
-//       (source = a plain string: a bare Plex ID or a YouTube link/ID, resolved server-side;
+//       (source = a plain string: a Plex "CODENAME:ID" or a YouTube link/ID, resolved server-side;
 //        color optional in the payload; defaults to #6b7280 when missing/invalid)
 //   room:join   {room, name, userId?, color?}   (userId lets a reconnecting client keep its identity)
 //       (color optional in the payload; defaults to #6b7280 when missing/invalid; ack includes `video` + `stream`)
@@ -12,7 +12,7 @@
 //   chat        "text"             -> ack {ok} | {ok:false, error}
 //   player:update {playing, time}  a user pressed play/pause or scrubbed; `time` = their position in seconds
 //   video:change {source}   -> ack {ok} | {ok:false, error}
-//       (source = a plain string: a bare Plex ID or a YouTube link/ID, resolved server-side)
+//       (source = a plain string: a Plex "CODENAME:ID" or a YouTube link/ID, resolved server-side)
 // Server -> client events:
 //   chat          {id, from, text, ts}
 //   presence      {type: "joined"|"left", user, users}
@@ -72,13 +72,14 @@ const obj = (v) => (v && typeof v === "object" ? v : {});
 const positionNow = (v, now) => (v.playing ? v.time + (now - v.at) / 1000 : v.time);
 
 // Resolve the client's raw source string into { video, stream } (spec §6.9, Stage 1).
-// A bare numeric string is always a Plex ID attempt first (even an 11-digit string that
-// could look like a YouTube ID); anything else goes to the YouTube link/ID parser.
+// Plex sources use the "<CODENAME>:<PlexVideoID>" format, gated by the STREAM_CODE
+// env var (read here at call time); bare numerics are no longer Plex attempts.
+// Everything else goes to the YouTube link/ID parser.
 // GATE A: stream stays { epoch: 0, offset: 0 } — no seekTo, no restarts.
 // Every thrown message is user-safe: never a token or upstream URL.
 export async function buildVideo(source) {
   const input = typeof source === "string" ? source.trim() : "";
-  const plexId = parsePlexItem(input);
+  const plexId = parsePlexItem(input, process.env.STREAM_CODE);
   if (plexId) {
     if (!plex.isConfigured()) throw new Error("That ID isn't available on this server.");
     let item;
