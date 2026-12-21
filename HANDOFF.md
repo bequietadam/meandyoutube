@@ -4,7 +4,7 @@ Anonymous watch-party app; npm-workspaces monorepo: apps/server (Socket.IO + /pl
 apps/web (Next 15, :3000). Branch `feat/robust` (cut from feat/ui @ e64879a). Plan: PLAN-robust.md,
 14 steps; progress = commits (`step N: <title>`), no Status fields in the plan file.
 
-## DONE (steps 1–12, committed)
+## DONE (steps 1–12 + 14, committed; step 13 is user-action)
 1. Monorepo restructure — pure git mv, npm workspaces, server.js drops Next (8f15472)
 2. P0-1 process + socket error safety net (9a3d712)
 3. P0-3 MAX_ROOMS=300 total-room cap (7b9aee4)
@@ -20,15 +20,18 @@ apps/web (Next 15, :3000). Branch `feat/robust` (cut from feat/ui @ e64879a). Pl
 12. Fly deploy config — Dockerfile (context = repo root, npm ci --workspace server --omit=dev),
     fly.toml (app `meandyoutube-server`, cdg, kill_signal/kill_timeout TOP-LEVEL — plan sketch's
     placement bug caught), .dockerignore; npm ci + tomllib + COPY audit verified (ddbc207)
+14. Final verification (85e2598; includes the user-approved emitWithTimeout null-ack guard,
+    roomClient.js:85): build clean; /healthz 200; e2e 30/30 (YouTube create/join/chat/presence,
+    player play/pause/seek sync, room-code shape, identity across drop+re-join via userId,
+    SIGTERM exit 0 → re-join ok:false → post-restart create/join OK); fatal branch verified at
+    [code]/page.jsx:346-355 + :479-490. Real-browser light/mobile checks deferred to user.
 
 ## NEXT
-- Step 13: Vercel wiring — USER-ACTION step (read PLAN-robust.md "Step 13"). Fly deploy is also a
-  user action (docker/fly CLIs NOT on this machine; `fly auth login` needed). Repo has remote
-  github.com/bequietadam/anon-watch-test.git but feat/robust is UNPUSHED (97 ahead of origin/main,
-  no upstream) — push/merge first so Vercel can build from it.
-- Step 14: final verification on the REAL dev server — both room types against CSP, light/mobile
-  checks in a real browser only. Includes the deferred fix (user-approved): `roomClient.js:86`
-  emitWithTimeout null-ack guard. Fix-forward with `step 14:` commits if checks fail.
+- Step 13 (USER-ACTION — the only remaining work): push `feat/robust` (remote
+  github.com/bequietadam/anon-watch-test.git, no upstream, 97+ ahead of origin/main), Fly deploy
+  (docker/fly CLIs NOT on this machine; `fly auth login` needed), Vercel wiring (root dir
+  `apps/web`, `NEXT_PUBLIC_SOCKET_URL` in 3 scopes, Deployment Protection must allow anonymous
+  visitors), then post-deploy smoke (go-live checklist) + real-browser light/mobile checks.
 
 ## Key decisions & gotchas
 - UI COMPLETE + LOCKED on feat/ui — never reopen PLAN-ui.md/HANDOFF-ui.md design spec. Only
@@ -59,4 +62,4 @@ apps/web (Next 15, :3000). Branch `feat/robust` (cut from feat/ui @ e64879a). Pl
   runtime sometimes reports "failed" AFTER a complete report — verify git log/status first.
 
 ## Open BLOCKED items
-- None. Steps 13–14 are unblocked; 13 is user-action (deploy + Vercel project wiring).
+- None. Step 14 done; remaining work (step 13: push/Fly/Vercel + post-deploy smoke) is user-action.
