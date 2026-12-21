@@ -17,7 +17,11 @@ export function parseAllowedOrigins() {
 }
 
 function leftmostXff(value) {
-  const first = String(value).split(",")[0].trim();
+  // No XFF header at all -> null, so the caller falls back to the socket's
+  // own address. (String(undefined) would yield the literal "undefined",
+  // which is truthy and silently defeated the ?? fallback.)
+  if (typeof value !== "string") return null;
+  const first = value.split(",")[0].trim();
   return first || null;
 }
 
