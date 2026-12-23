@@ -12,18 +12,23 @@ const pickerCss = `
 .lbl{display:flex;align-items:center;gap:6px;font-family:var(--font-mono);font-weight:600;font-size:.72rem;
   line-height:1;letter-spacing:.1em;text-transform:uppercase;color:var(--color-muted);cursor:pointer}
 .lbl::before{content:"›";color:var(--color-accent);font-size:.95rem;line-height:1}
-.field input{font-family:var(--font-mono);font-size:.9rem;color:var(--color-text);background:var(--color-bg);
-  border:1px solid var(--color-line);border-radius:8px;padding:12px 13px;width:100%;min-width:0;min-height:48px;
-  transition:border-color .14s,box-shadow .14s}
+/* the input sits INSIDE the bordered .srcrow wrapper (mirrors the room-code
+   field's .xpnd pattern) so it carries no chrome of its own */
+.field input{font-family:var(--font-mono);font-size:.9rem;color:var(--color-text);background:none;
+  border:0;padding:10px;width:100%;min-width:0;min-height:0}
 .field input::placeholder{color:color-mix(in srgb,var(--color-muted) 70%,transparent);text-transform:uppercase;
   letter-spacing:.1em;font-size:.78rem}
-.field input:hover{border-color:color-mix(in srgb,var(--color-accent) 40%,var(--color-line))}
-.field input:focus-visible{outline:none;border-color:var(--color-accent);
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 35%,transparent)}
+.field input:focus,.field input:focus-visible{outline:none;box-shadow:none}
 /* blinking caret bar moved here from the lobby room-code field (step: caret nudge).
    Duplicated @keyframes blink because this component also renders on the room page,
    where page.jsx's lobbyCss (the original definition site) is not mounted. */
-.srcrow{display:flex;align-items:center;gap:8px}
+/* the bordered box is the wrapper, exactly like .xpnd in page.jsx — the caret
+   sits inside it, first child */
+.srcrow{display:flex;align-items:center;gap:0;border:1px solid var(--color-line);border-radius:8px;
+  background:var(--color-bg);padding:0 10px;min-height:48px;transition:border-color .14s,box-shadow .14s}
+.srcrow:hover{border-color:color-mix(in srgb,var(--color-accent) 40%,var(--color-line))}
+.srcrow:focus-within{border-color:var(--color-accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 35%,transparent)}
 .field .caret{width:2px;height:22px;background:var(--color-accent);flex:none;position:relative;top:-1px;animation:blink 1s steps(2,start) infinite}
 @keyframes blink{to{visibility:hidden}}
 .cta{justify-self:stretch;font-family:var(--font-mono);font-weight:700;font-size:1.02rem;line-height:1;
