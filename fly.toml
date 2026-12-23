@@ -1,21 +1,49 @@
-# fly.toml app configuration file generated for meandyoutube-server on 2026-12-23T00:00:01Z
-#
-# See https://docs.fly.io/reference/configuration for information about how to use this file.
-#
+# meandyoutube-server — Socket.IO + /plex/* backend (apps/server).
+# THIS root fly.toml is what the fly.io website (GitHub-connected) build uses —
+# website builds read ONLY root Dockerfile/fly.toml. If fly.io regenerates this
+# file, restore it. CLI alternative: fly deploy . --config apps/server/fly.toml
+#   --dockerfile apps/server/Dockerfile   (apps/server/fly.toml stays as-is)
 
-app = 'meandyoutube-server'
-primary_region = 'iad'
+app = "meandyoutube-server"  # globally unique — adjust if taken; then update the
+                             # references in steps 10 (CSP hostname) and 13 (Vercel env)
+primary_region = "iad"       # LOCKED: existing app lives in iad; fly cannot move
+                             # an app's region in place (do NOT use cdg)
 
-[build]
-[http_service]
-  internal_port = 3000
-  force_https = true
-  auto_stop_machines = 'stop'
-  auto_start_machines = true
-  min_machines_running = 0
-  processes = ['app']
+# TOP-LEVEL keys — placed before ANY table header on purpose: after a table
+# header (e.g. [http_service] or [[http_service.checks]]) they would become
+# keys OF that table instead. Fly's default kill signal is SIGINT; the
+# step-6 handler listens for SIGTERM.
+kill_signal = "SIGTERM"
+kill_timeout = "30s"         # default 5s is too short for the transcode drain (doc 01 §3)
 
+# Locked sizing (DEPLOY.md §2.1): 512 MB — the generated file had 1gb.
 [[vm]]
-  memory = '1gb'
-  cpu_kind = 'shared'
-  cpus = 1
+  size = "shared-cpu-1x"
+  memory = "512mb"
+
+[env]
+MAX_BITRATE_KBPS = "3000"    # optional, not secret
+
+[http_service]
+internal_port = 3001
+force_https = true
+auto_stop_machines = "off"   # websockets don't keep machines alive; cold starts kill rooms
+min_machines_running = 1     # exactly ONE machine — in-memory rooms (doc 01 §4)
+
+[[http_service.checks]]
+grace_period = "15s"         # no-grace checks are a top failure mode (doc 01 §3)
+interval = "30s"
+method = "GET"
+path = "/healthz"            # route from step 6
+timeout = "5s"
+
+# ---------------------------------------------------------------------------
+# Secrets — set via the fly.io dashboard → app → Secrets (user uses the
+# website, not flyctl). NEVER in fly.toml (doc 01 §3):
+#   PLEX_URL        — home Plex base URL (must be reachable from the internet)
+#   PLEX_TOKEN      — Plex token
+#   CACHE_MB        — segment cache size; 128 (or 192) per the locked decisions
+#   ALLOWED_ORIGINS — comma-list of allowed web origins (step 7/11)
+# HOST_PASSWORD is vestigial (no longer read by the app) — kept per the locked
+# list, harmless. MAX_BITRATE_KBPS is optional and set in [env] above.
+# ---------------------------------------------------------------------------

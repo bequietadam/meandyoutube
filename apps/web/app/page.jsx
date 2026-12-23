@@ -160,7 +160,6 @@ export default function Home() {
 
         <form onSubmit={join} className="joinrow">
           <div className="xpnd">
-            <i className="caret" aria-hidden="true" />
             <input aria-label="Room code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="amber-fox-12345" autoComplete="off" spellCheck={false} />
           </div>
           <button className="joinbtn" disabled={busy || !code.trim() || !me}>Join</button>

@@ -262,6 +262,7 @@ The sandbox headless browser can't do http navigation (CONTEXT.md), so these wer
 | Anonymous visitors hit a Vercel login wall | Deployment Protection not disabled | Part 3; if Hobby won't allow → BLOCKER path (doc 02 §6) |
 | Vercel project paused | Hobby quota exceeded (30-day wait) | Usage alert (Part 3); reduce/monitor |
 | Rooms vanish after a deploy | Expected — in-memory state, single machine | Deploy at low-traffic times; client shows fatal branch |
+| Fly.io website build fails: `next: not found` / exit 127 at `RUN npm run build` | Build used a Fly-launch-generated root Dockerfile (generic single-app template) — website builds read ONLY root Dockerfile/fly.toml | Root Dockerfile/fly.toml now carry the server config (this fix); if fly.io regenerates them, restore them |
 
 ---
 

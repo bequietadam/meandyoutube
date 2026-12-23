@@ -20,6 +20,12 @@ const pickerCss = `
 .field input:hover{border-color:color-mix(in srgb,var(--color-accent) 40%,var(--color-line))}
 .field input:focus-visible{outline:none;border-color:var(--color-accent);
   box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 35%,transparent)}
+/* blinking caret bar moved here from the lobby room-code field (step: caret nudge).
+   Duplicated @keyframes blink because this component also renders on the room page,
+   where page.jsx's lobbyCss (the original definition site) is not mounted. */
+.srcrow{display:flex;align-items:center;gap:8px}
+.field .caret{width:2px;height:22px;background:var(--color-accent);flex:none;position:relative;top:-1px;animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
 .cta{justify-self:stretch;font-family:var(--font-mono);font-weight:700;font-size:1.02rem;line-height:1;
   letter-spacing:.03em;cursor:pointer;border:0;border-radius:7px;padding:16px;color:var(--color-accent-ink);
   background:var(--color-accent);box-shadow:var(--cta-shadow);
@@ -46,7 +52,10 @@ export default function SourcePicker({ onSubmit, busy = false, submitLabel = "Cr
       <style>{pickerCss}</style>
       <div className="field">
         <label className="lbl" htmlFor="src">YouTube link or video ID</label>
-        <input id="src" value={source} onChange={(e) => setSource(e.target.value)} placeholder="https://youtu.be/dQw4w9WgXcQ" autoComplete="off" spellCheck={false} />
+        <div className="srcrow">
+          <i className="caret" aria-hidden="true" />
+          <input id="src" value={source} onChange={(e) => setSource(e.target.value)} placeholder="https://youtu.be/dQw4w9WgXcQ" autoComplete="off" spellCheck={false} />
+        </div>
       </div>
 
       <button className="cta" type="button" onClick={submit} disabled={busy}>{submitLabel}</button>
