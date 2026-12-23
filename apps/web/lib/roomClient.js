@@ -64,8 +64,8 @@ export function getSocket() {
 
   // Keep the cached join response current, so a remount (e.g. React strict mode)
   // doesn't bring the old video back.
-  s.on("video:changed", ({ video }) => {
-    if (store.joined) store.joined = { ...store.joined, video };
+  s.on("video:changed", ({ video, stream }) => {
+    if (store.joined) store.joined = { ...store.joined, video, stream };
   });
 
   return s;
@@ -82,7 +82,7 @@ function emitWithTimeout(event, payload, me) {
     await store.ready;
     return new Promise((resolve, reject) => {
       s.timeout(8000).emit(event, payload, (err, res) => {
-        if (err) return reject(new Error("The server didn’t respond. Try again."));
+        if (err || !res) return reject(new Error("The server didn’t respond. Try again."));
         if (!res.ok) return reject(new Error(res.error));
         remember(res, me);
         resolve(res);
@@ -91,8 +91,8 @@ function emitWithTimeout(event, payload, me) {
   })();
 }
 
-export function createRoom(me, videoId) {
-  return emitWithTimeout("room:create", { name: me.name, color: me.color, video: videoId }, me);
+export function createRoom(me, source) {
+  return emitWithTimeout("room:create", { name: me.name, color: me.color, source }, me);
 }
 
 export function joinRoom(code, me) {
@@ -118,11 +118,11 @@ export function leaveRoom() {
   store.onRejoined = null;
 }
 
-export function changeVideo(videoId) {
+export function changeVideo(source) {
   return new Promise((resolve, reject) => {
     if (!store.socket) return reject(new Error("Not connected."));
-    store.socket.timeout(5000).emit("video:change", { video: videoId }, (err, res) => {
-      if (err) return reject(new Error("The server didn’t respond. Try again."));
+    store.socket.timeout(5000).emit("video:change", { source }, (err, res) => {
+      if (err || !res) return reject(new Error("The server didn't respond. Try again."));
       if (!res.ok) return reject(new Error(res.error));
       resolve();
     });

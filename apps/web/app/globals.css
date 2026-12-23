@@ -1,0 +1,125 @@
+/* ==========================================================================
+   meandyoutube — v5 "restrained" design tokens + base styles
+   PLAN-ui.md step 1. Visual source of truth: ui-research/mockups/v5-refined-a.html.
+   Theme contract: light = default (:root, no attribute); dark = [data-theme="dark"];
+   system fallback = @media (prefers-color-scheme: dark) over :root:not([data-theme]).
+   ========================================================================== */
+
+:root{
+  color-scheme: light;
+
+  /* palette — light */
+  --color-bg: #F5F6F4;
+  --color-surface: #FFFFFF;
+  --color-raise: #EDEFEA;
+  --color-text: #1A2129;
+  --color-muted: #5C666D;
+  --color-line: #D5DAD6;
+  /* step 17: light accent = USER PICK rgb(1,100,108) = #01646C (2026-12-20),
+     replacing locked #0F766E. The same-day #2DD4BF experiment was reverted;
+     ink stays #FFFFFF (white on #01646C = ~6.9:1). */
+  --color-accent: #01646C;
+  --color-accent-ink: #FFFFFF;
+  --color-ok: #15803D;
+  --color-danger: #B3261E;
+
+  /* derived — light */
+  --card-shadow: 0 18px 44px rgba(16, 35, 33, .12);
+  --cta-shadow: 0 6px 20px color-mix(in srgb, var(--color-accent) 20%, transparent);
+  --cta-shadow-lg: 0 10px 30px color-mix(in srgb, var(--color-accent) 34%, transparent);
+  --scan: rgba(20, 40, 38, .028);
+  --vignette: radial-gradient(1100px at 50% -10%, color-mix(in srgb, var(--color-accent) 5%, transparent) 0%, transparent 65%);
+}
+
+[data-theme="dark"]{
+  color-scheme: dark;
+
+  /* palette — dark */
+  --color-bg: #0B0F11;
+  --color-surface: #10161A;
+  --color-raise: #16211F;
+  --color-text: #D7E0E4;
+  --color-muted: #8B989E;
+  --color-line: #1F2A30;
+  --color-accent: #2DD4BF;
+  --color-accent-ink: #0B0F11;
+  --color-ok: #22C55E;
+  --color-danger: #F2B8B0;
+
+  /* derived — dark */
+  --card-shadow: 0 18px 40px rgba(2, 10, 8, .35);
+  --cta-shadow: 0 6px 20px color-mix(in srgb, var(--color-accent) 24%, transparent);
+  --cta-shadow-lg: 0 10px 30px color-mix(in srgb, var(--color-accent) 42%, transparent);
+  --scan: rgba(255, 255, 255, .03);
+  --vignette: radial-gradient(1100px at 50% -10%, color-mix(in srgb, var(--color-accent) 5%, transparent) 0%, transparent 65%);
+}
+
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme]){
+    color-scheme: dark;
+
+    /* palette — dark (system fallback) */
+    --color-bg: #0B0F11;
+    --color-surface: #10161A;
+    --color-raise: #16211F;
+    --color-text: #D7E0E4;
+    --color-muted: #8B989E;
+    --color-line: #1F2A30;
+    --color-accent: #2DD4BF;
+    --color-accent-ink: #0B0F11;
+    --color-ok: #22C55E;
+    --color-danger: #F2B8B0;
+
+    /* derived — dark (system fallback) */
+    --card-shadow: 0 18px 40px rgba(2, 10, 8, .35);
+    --cta-shadow: 0 6px 20px color-mix(in srgb, var(--color-accent) 24%, transparent);
+    --cta-shadow-lg: 0 10px 30px color-mix(in srgb, var(--color-accent) 42%, transparent);
+    --scan: rgba(255, 255, 255, .03);
+    --vignette: radial-gradient(1100px at 50% -10%, color-mix(in srgb, var(--color-accent) 5%, transparent) 0%, transparent 65%);
+  }
+}
+
+/* ---- reset + base ---- */
+
+*{box-sizing:border-box}
+
+html,body{height:auto}
+
+body{
+  margin:0;
+  background-color:var(--color-bg);
+  background-image:var(--vignette);
+  background-repeat:no-repeat;
+  color:var(--color-text);
+  font:16px/1.5 var(--font-body),system-ui,-apple-system,'Segoe UI',sans-serif;
+  -webkit-font-smoothing:antialiased;
+  /* step 16: theme fade slowed .15s→.25s (user: "a little aggressive"); shadow
+     surfaces (.card/.stage in the page CSS) trail by half the duration */
+  transition:background-color .25s linear,color .25s linear;
+}
+
+::selection{background:color-mix(in srgb, var(--color-accent) 28%, transparent)}
+
+/* ---- step 11: global focus-visible + reduced-motion gating ---- */
+
+/* Locked focus ring for every interactive element: 3px accent at 35%
+   (var(--color-accent) is this repo's accent token). Page-level rules from
+   steps 5–10 are more specific and win where they exist; this is the safety
+   net for controls that lack a page-level rule. */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible{
+  outline:none;
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+/* Gate ALL motion on prefers-reduced-motion: kills keyframe animations
+   (caret blink, livedot pulse, wordmark caret pulse, blink caret) and the
+   decorative hover/theme transitions. Nothing relies on a transition for
+   correctness — they only smooth color/background/transform/shadow states. */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

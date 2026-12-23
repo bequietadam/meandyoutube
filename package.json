@@ -1,20 +1,14 @@
 {
   "name": "anon-rooms-watch",
   "private": true,
-  "type": "module",
+  "workspaces": ["apps/*"],
   "engines": {
-    "node": ">=18.18"
+    "node": ">=20.6"
   },
   "scripts": {
-    "dev": "node server.js --dev",
-    "build": "next build",
-    "start": "node server.js"
-  },
-  "dependencies": {
-    "next": "^15.0.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "socket.io": "^4.8.0",
-    "socket.io-client": "^4.8.0"
+    "dev:server": "npm run dev -w @meandyoutube/server",
+    "dev:web": "npm run dev -w @meandyoutube/web",
+    "build": "npm run build -w @meandyoutube/web",
+    "start": "npm run start -w @meandyoutube/server"
   }
 }

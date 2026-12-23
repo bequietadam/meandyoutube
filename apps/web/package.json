@@ -1,0 +1,17 @@
+{
+  "name": "@meandyoutube/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build"
+  },
+  "dependencies": {
+    "@vercel/analytics": "^2.0.1",
+    "hls.js": "^1.7.4",
+    "next": "^15.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "socket.io-client": "^4.8.0"
+  }
+}

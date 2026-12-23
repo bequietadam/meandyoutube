@@ -1,0 +1,26 @@
+# Dependencies — every level (host tree must never leak into the image)
+node_modules
+**/node_modules
+
+# Next.js build output — every level (image ships NO Next.js; apps/web stays
+# reachable except for its build output, per PLAN-robust step 12)
+.next
+**/.next
+
+# Git metadata
+.git
+
+# Environment files — root AND nested (e.g. apps/web/.env.local)
+.env
+**/.env
+.env.*
+**/.env.*
+
+# macOS
+.DS_Store
+
+# Docs — not needed at runtime
+*.md
+**/*.md
+
+# NOTE: package-lock.json is deliberately NOT excluded — `npm ci` needs it.
