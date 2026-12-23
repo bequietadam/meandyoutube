@@ -214,9 +214,12 @@ with CACHE_MB=128). Pin it explicitly:
     -H "Origin: https://evil.example" \
     "https://meandyoutube-server.fly.dev/socket.io/?EIO=4&transport=websocket"
   ```
-  → expect **HTTP 403**. Repeat with `-H "Origin: https://<your-vercel-app>.vercel.app"` →
-  expect 101. (If both give 403 → ALLOWED_ORIGINS is wrong; if the evil one gives 101 →
-  the gate isn't deployed.)
+  → expect **HTTP 400** with a plain-text/html body `Origin not allowed.` — the websocket-
+  upgrade path hardcodes 400 for every rejection code (polling-handshake rejects, by
+  contrast, return 403). Repeat with `-H "Origin: https://<your-vercel-app>.vercel.app"` →
+  expect 101. (If both give 400 → ALLOWED_ORIGINS is wrong; if the evil one gives 101 →
+  the gate isn't deployed.) Server-side reason for a rejection: a `socket:error` log line
+  (code + message only — never the Origin value) in `fly logs`.
 - [ ] **Rate limit:** from one machine, create 4 rooms in under a minute → the 4th gets the
   polite "Too many attempts — slow down." (room:create is 3/min per IP, step 5.) Optional —
   already verified locally in step 14.
@@ -255,7 +258,7 @@ The sandbox headless browser can't do http navigation (CONTEXT.md), so these wer
 | Vercel build fails: no package.json / missing workspace deps | Root Directory wrong | Must be `apps/web`; lockfile at repo root is handled by Vercel |
 | Lobby loads, socket never connects | `NEXT_PUBLIC_SOCKET_URL` missing/wrong scope, or not `https://` | Set in all 3 scopes, `https://`, then **redeploy** (build-time inlined) |
 | Console: CSP violation on connect-src | Fly app name ≠ CSP hostname | Update `apps/web/next.config.mjs:17` + redeploy, or rename env to match |
-| Socket 403 from browsers | `ALLOWED_ORIGINS` unset or mismatched on Fly | Exact Vercel origin (scheme+host, no slash), `fly secrets set`, redeploy |
+| Socket rejected from browsers (400 on WS upgrade / 403 on polling handshake) | `ALLOWED_ORIGINS` unset or mismatched on Fly | Exact Vercel origin (scheme+host, no slash), `fly secrets set`, redeploy; check `fly logs` for the `socket:error` line (code+message) |
 | Plex title resolves but no video | PLEX_URL unreachable from Fly (CGNAT/port-forward/dynamic DNS) | Part 0 cellular test; check `fly logs` for upstream errors |
 | Plex: "That ID isn't available…" / input rejected | STREAM_CODE unset or mismatched (case-insensitive but must match) | `fly secrets set STREAM_CODE=…`, redeploy |
 | Machine OOM / crash loops | Size not 512 MB (no `[[vm]]` pin) | §2.1 pin, verify `fly machines list` shows 512 MB |
