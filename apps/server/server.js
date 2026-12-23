@@ -41,6 +41,17 @@ const io = new Server(httpServer, {
   // P0-2: per-IP connection cap at the websocket upgrade gate (forwarded to engine.io).
   allowRequest: allowUpgrade,
 });
+
+// engine.io emits "connection_error" {code, message, context} for every rejected
+// connection (polling handshakes AND websocket-upgrade rejects) — without a
+// listener the rejections are invisible in the logs. PRIVACY (hard rule): log
+// ONLY code + message (engine.io's message strings are fixed literals from
+// BaseServer.errorMessages, e.g. "Origin not allowed."); NEVER log err.context,
+// headers, or Origin values.
+io.engine.on("connection_error", (err) => {
+  log("socket:error", { code: err.code, message: err.message });
+});
+
 attachChat(io);
 
 httpServer.listen(port, listenHost, () => {
