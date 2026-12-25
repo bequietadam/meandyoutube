@@ -110,40 +110,14 @@ const roomCss = `
 
 /* the synced players render a .host (+ conditional .tap/.stage-loading/.stage-error);
    the old stage/host sizing CSS was dropped in step 1, so restore it here: the host
-   fills the stage so the video renders behind the decorative overlays */
+   fills the stage so the video renders beneath the .glow overlay */
 .stage .host{position:absolute;inset:0;z-index:0}
 .stage .host iframe,.stage .host video{position:absolute;inset:0;width:100%;height:100%;border:0}
 
 .glow{position:absolute;inset:0;z-index:1;pointer-events:none;
   background:radial-gradient(420px 260px at 50% 46%,color-mix(in srgb,var(--color-accent) 16%,transparent),transparent 74%)}
 
-/* decorative overlay — pointer-events:none so the players' native controls stay
-   usable; only the (deliberately unwired) play button opts back in */
-.stagebody{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:14px;pointer-events:none}
-
-.playbtn{pointer-events:auto;width:64px;height:64px;border-radius:10px;border:1px solid rgba(255,255,255,.26);
-  background:rgba(255,255,255,.08);display:grid;place-items:center;cursor:pointer;
-  transition:background .14s,transform .14s,border-color .14s}
-.playbtn svg{width:22px;height:22px;fill:#fff;margin-left:3px}
-.playbtn:hover{background:color-mix(in srgb,var(--color-accent) 30%,rgba(255,255,255,.1));
-  border-color:color-mix(in srgb,var(--color-accent) 70%,transparent);transform:scale(1.05)}
-.playbtn:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--color-accent) 60%,transparent)}
-
-.scrub{width:74%;height:4px;border-radius:2px;background:rgba(255,255,255,.16);position:relative;overflow:hidden}
-.scrub i{position:absolute;inset:0 auto 0 0;width:41%;background:var(--color-accent);border-radius:2px}
-.scrub em{position:absolute;top:50%;left:41%;width:11px;height:11px;border-radius:50%;background:var(--color-accent);
-  transform:translate(-50%,-50%);box-shadow:0 0 6px color-mix(in srgb,var(--color-accent) 80%,transparent)}
-
-.ticks{display:flex;align-items:flex-end;gap:3px;height:14px;width:74%}
-.ticks i{width:2px;height:var(--h,6px);border-radius:1px;background:color-mix(in srgb,var(--color-accent) 55%,transparent)}
-
-.stagefoot{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:14px;
-  padding:11px 16px;color:#E7ECEE;font-size:.85rem;pointer-events:none;
-  background:linear-gradient(0deg,rgba(0,0,0,.72),transparent)}
-.stagefoot b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86rem}
-.stagefoot .time{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:.78rem;color:#9AA6AB;flex:none;letter-spacing:.06em}
-
-/* conditional player states — centered above the overlays so they stay visible/usable */
+/* conditional player states — centered above the .glow overlay so they stay visible/usable */
 .stage .tap{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;
   font-family:var(--font-mono);font-size:.9rem;line-height:1;color:#fff;cursor:pointer;
   background:rgba(0,0,0,.72);border:1px solid color-mix(in srgb,var(--color-accent) 60%,transparent);
