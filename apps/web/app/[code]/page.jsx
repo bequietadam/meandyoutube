@@ -21,9 +21,6 @@ const fmt = (t) => {
   return `${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${String(s).padStart(2, "0")}`;
 };
 
-// Stage tick strip — locked height pattern (mockup v5-refined-a, PLAN-ui.md step 7).
-const TICK_HEIGHTS = [5, 7, 4, 9, 6, 11, 7, 5, 10, 4, 8, 6, 12, 5, 9, 7, 4, 8, 10, 6, 5, 11, 7, 9, 4, 8, 6, 10];
-
 // Sync strip state labels: "lock" = connected and in sync, "drift" = a player
 // just corrected real playback drift, "off" = socket disconnected/not synced.
 // Only the state word is dynamic; "MEM 3" and "T+1:23" stay decorative.
@@ -560,7 +557,7 @@ export default function RoomPage() {
           </div>
         </header>
 
-        <div className="stage brackets" role="group" aria-label="Player">
+        <div className="stage" role="group" aria-label="Player">
           {v.kind === "plex" ? (
             <HlsSyncedPlayer
               key={`${v.id}:${v.rev}`}
@@ -587,22 +584,6 @@ export default function RoomPage() {
             />
           )}
           <div className="glow" aria-hidden="true" />
-          <div className="stagebody">
-            {/* decorative per the locked design — the apiRef exposes no play/pause,
-                so this button is intentionally NOT wired to playback (players keep
-                their native controls) */}
-            <button className="playbtn" type="button" aria-label="Play video">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.6v10.8l9.2-5.4z" /></svg>
-            </button>
-            <div className="scrub" aria-hidden="true"><i /><em /></div>
-            <div className="ticks" aria-hidden="true">
-              {TICK_HEIGHTS.map((h, i) => <i key={i} style={{ "--h": `${h}px` }} />)}
-            </div>
-          </div>
-          <div className="stagefoot">
-            <b>{v.title || "Video"}</b>
-            <span className="time">T+1:23 / 3:32</span>
-          </div>
         </div>
 
         <aside
